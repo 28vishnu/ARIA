@@ -1,0 +1,5 @@
+# Automatic HTTPS (Let's Encrypt) in front of JARVIS. Telegram webhooks require a valid certificate.
+{$JARVIS_DOMAIN} {
+    encode gzip
+    reverse_proxy jarvis:10000
+}

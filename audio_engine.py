@@ -8,6 +8,7 @@ GEMINI_API_KEY are configured.
 from __future__ import annotations
 
 import os
+from core import llm_gate as _llm_gate
 import logging
 import asyncio
 from typing import Any
@@ -35,6 +36,11 @@ class AudioEngine:
             self.unavailable_reason = (
                 "The optional google-genai package is not available. "
                 "Install the project's requirements to enable audio transcription."
+            )
+        elif _llm_gate.strict():
+            self.unavailable_reason = (
+                "Voice notes are not enabled: external AI is off by default. "
+                "Set ARIA_STRICT_NO_LLM=0 and GEMINI_API_KEY to enable transcription."
             )
         elif not self.api_key:
             self.unavailable_reason = "GEMINI_API_KEY is not configured."
@@ -70,6 +76,8 @@ class AudioEngine:
             }
 
         try:
+            if not _llm_gate.try_consume("audio"):
+                raise RuntimeError("external AI budget exhausted")
             response = await asyncio.to_thread(
                 self.client.models.generate_content,
                 model="gemini-2.0-flash",

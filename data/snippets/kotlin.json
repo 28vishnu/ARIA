@@ -1,0 +1,18 @@
+{
+ "language": "kotlin",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "data-class",
+   "title": "Data class",
+   "tags": "data class kotlin record",
+   "code": "data class User(val id: Int, val name: String)\n\nfun main() {\n    val u = User(1, \"Asha\")\n    println(u.copy(name = \"Ravi\"))\n}\n"
+  },
+  {
+   "id": "coroutine",
+   "title": "Coroutine hello",
+   "tags": "coroutine launch suspend async",
+   "code": "import kotlinx.coroutines.*\n\nfun main() = runBlocking {\n    launch {\n        delay(500)\n        println(\"World\")\n    }\n    println(\"Hello\")\n}\n"
+  }
+ ]
+}

@@ -1,0 +1,203 @@
+{
+ "description": "SIMULATED devices only. Deny-by-default: nothing is usable until the owner runs /devices allow <id>.",
+ "devices": [
+  {
+   "id": "sim_lamp",
+   "type": "light",
+   "class": "light",
+   "adapter": "sim",
+   "risk": "low",
+   "heartbeat_timeout_s": 600,
+   "rate_limit_per_min": 10,
+   "state": {
+    "on": false,
+    "level": 0
+   },
+   "limits": {
+    "level": {
+     "max": 100
+    }
+   },
+   "commands": {
+    "turn_on": {
+     "params": {},
+     "sets_state": {
+      "on": true,
+      "level": 100
+     }
+    },
+    "turn_off": {
+     "params": {},
+     "sets_state": {
+      "on": false,
+      "level": 0
+     }
+    },
+    "set_brightness": {
+     "params": {
+      "level": {
+       "min": 0,
+       "max": 100
+      }
+     },
+     "sets": "level",
+     "sets_state": {
+      "on": true
+     }
+    }
+   }
+  },
+  {
+   "id": "sim_thermostat",
+   "type": "thermostat",
+   "class": "thermostat",
+   "adapter": "sim",
+   "risk": "medium",
+   "heartbeat_timeout_s": 600,
+   "rate_limit_per_min": 6,
+   "state": {
+    "target_c": 21
+   },
+   "limits": {
+    "target_c": {
+     "max": 28
+    }
+   },
+   "commands": {
+    "set_target": {
+     "params": {
+      "target_c": {
+       "min": 16,
+       "max": 28
+      }
+     },
+     "sets": "target_c"
+    }
+   }
+  },
+  {
+   "id": "sim_heater",
+   "type": "heater",
+   "class": "heater",
+   "adapter": "sim",
+   "risk": "high",
+   "heartbeat_timeout_s": 120,
+   "rate_limit_per_min": 2,
+   "state": {
+    "on": false,
+    "power_w": 0
+   },
+   "limits": {
+    "power_w": {
+     "max": 1500
+    }
+   },
+   "commands": {
+    "set_power": {
+     "params": {
+      "power_w": {
+       "min": 0,
+       "max": 1500
+      }
+     },
+     "sets": "power_w",
+     "sets_state": {
+      "on": true
+     }
+    },
+    "turn_off": {
+     "params": {},
+     "sets_state": {
+      "on": false,
+      "power_w": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "sim_lock",
+   "type": "door lock",
+   "class": "lock",
+   "adapter": "sim",
+   "risk": "high",
+   "heartbeat_timeout_s": 120,
+   "rate_limit_per_min": 2,
+   "state": {
+    "locked": true
+   },
+   "limits": {},
+   "commands": {
+    "unlock": {
+     "params": {},
+     "sets_state": {
+      "locked": false
+     }
+    },
+    "lock": {
+     "params": {},
+     "sets_state": {
+      "locked": true
+     }
+    }
+   }
+  },
+  {
+   "id": "sim_sensor",
+   "type": "temperature sensor",
+   "class": "sensor",
+   "adapter": "sim",
+   "risk": "read",
+   "heartbeat_timeout_s": 900,
+   "rate_limit_per_min": 30,
+   "state": {
+    "temperature_c": 22.5,
+    "humidity_pct": 48
+   },
+   "limits": {},
+   "commands": {}
+  },
+  {
+   "id": "sim_robot",
+   "type": "robot",
+   "class": "robot",
+   "adapter": "sim",
+   "risk": "medium",
+   "heartbeat_timeout_s": 300,
+   "rate_limit_per_min": 10,
+   "state": {
+    "x": 0,
+    "y": 0,
+    "moving": false
+   },
+   "limits": {
+    "x": {
+     "max": 5
+    },
+    "y": {
+     "max": 5
+    }
+   },
+   "commands": {
+    "move": {
+     "params": {
+      "dx": {
+       "min": -1,
+       "max": 1
+      },
+      "dy": {
+       "min": -1,
+       "max": 1
+      }
+     },
+     "kind": "move"
+    },
+    "stop": {
+     "params": {},
+     "sets_state": {
+      "moving": false
+     }
+    }
+   }
+  }
+ ]
+}

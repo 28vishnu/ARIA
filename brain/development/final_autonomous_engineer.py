@@ -1231,10 +1231,28 @@ class FinalAutonomousEngineer:
             ),
         }
 
-        return (
-            AuthoritativeEngineeringOrchestrator(
-                **orchestrator_services
+        # The caller's ``services`` mapping may carry keys that belong to other
+        # components (for example ``persistent_runtime``, which is already
+        # supplied as ``session_runtime`` above). Pass only parameters the
+        # authoritative orchestrator actually declares.
+        accepted = set(
+            inspect.signature(
+                AuthoritativeEngineeringOrchestrator.__init__
+            ).parameters
+        ) - {"self"}
+        dropped = sorted(set(orchestrator_services) - accepted)
+        if dropped:
+            logging.getLogger("aria").debug(
+                "[FinalAutonomousEngineer] Ignoring non-orchestrator "
+                "services: %s",
+                dropped,
             )
+        return AuthoritativeEngineeringOrchestrator(
+            **{
+                key: value
+                for key, value in orchestrator_services.items()
+                if key in accepted
+            }
         )
 
     # ============================================================

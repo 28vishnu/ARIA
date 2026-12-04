@@ -1,0 +1,36 @@
+# Render Blueprint: JARVIS on the FREE plan (512 MB RAM, 0.1 CPU, no persistent disk).
+# Secrets use sync: false, so you enter them in the dashboard. They are never stored in git.
+services:
+  - type: web
+    name: jarvis
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      # ---- required -------------------------------------------------------
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: ALLOWED_TELEGRAM_USER_ID      # your numeric Telegram user id (the owner)
+        sync: false
+      # ---- optional -------------------------------------------------------
+      - key: TELEGRAM_WEBHOOK_SECRET       # leave empty to use an automatic derived secret
+        sync: false
+      - key: MONGODB_URI                   # free external DB (e.g. MongoDB Atlas) so memory survives restarts
+        sync: false
+      - key: KNOWLEDGE_PACK_URL            # GitHub Release asset URL of the knowledge pack (.db/.db.gz)
+        sync: false
+      - key: KNOWLEDGE_PACK_SHA256
+        sync: false
+      # ---- fixed defaults ---------------------------------------------------
+      - key: ARIA_STRICT_NO_LLM
+        value: "1"
+      - key: JARVIS_ENABLE_VECTOR
+        value: "0"
+      - key: JARVIS_ENABLE_WEB
+        value: "0"
+      - key: JARVIS_TELEGRAM_MODE
+        value: webhook
+      - key: WEB_CONCURRENCY
+        value: "1"

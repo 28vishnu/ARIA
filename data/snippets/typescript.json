@@ -1,0 +1,18 @@
+{
+ "language": "typescript",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "interface",
+   "title": "Interface and function",
+   "tags": "interface type typed function",
+   "code": "interface User {\n  id: number;\n  name: string;\n}\n\nfunction greet(user: User): string {\n  return `Hello, ${user.name}`;\n}\n"
+  },
+  {
+   "id": "fetch-typed",
+   "title": "Typed fetch",
+   "tags": "fetch typed http generic",
+   "code": "async function getJson<T>(url: string): Promise<T> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return (await res.json()) as T;\n}\n"
+  }
+ ]
+}

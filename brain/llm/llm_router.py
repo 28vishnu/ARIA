@@ -105,7 +105,10 @@ class LLMRouter:
             )
         except (TypeError, ValueError):
             self._cache_ttl = 300.0
-        self._cache: Dict[str, tuple[str, float]] = {}
+        from core.cache_budget import ByteBudgetCache, budget_from_env
+
+        # Byte-budgeted LRU (JARVIS_CACHE_LLM_KB, default 2 MB) instead of an unbounded dict.
+        self._cache = ByteBudgetCache("llm_answers", budget_from_env("llm", 2048), max_entries=256)
 
     @staticmethod
     def _normalize_model(
@@ -299,6 +302,11 @@ class LLMRouter:
             len(serialized_messages),
             max_tokens,
         )
+
+        from core import llm_gate
+
+        if not llm_gate.try_consume("chat"):
+            return None
 
         errors = []
         providers_attempted = 0

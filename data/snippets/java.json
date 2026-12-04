@@ -1,0 +1,24 @@
+{
+ "language": "java",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "hello",
+   "title": "Hello world",
+   "tags": "hello world main class",
+   "code": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, world!\");\n    }\n}\n"
+  },
+  {
+   "id": "read-file",
+   "title": "Read a file",
+   "tags": "read file nio path lines",
+   "code": "import java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic class ReadFile {\n    public static void main(String[] args) throws Exception {\n        var lines = Files.readAllLines(Path.of(\"notes.txt\"));\n        System.out.println(lines.size() + \" lines\");\n    }\n}\n"
+  },
+  {
+   "id": "http-client",
+   "title": "HTTP GET",
+   "tags": "http client get request",
+   "code": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Get {\n    public static void main(String[] args) throws Exception {\n        var client = HttpClient.newHttpClient();\n        var req = HttpRequest.newBuilder(URI.create(\"https://example.com\")).build();\n        System.out.println(client.send(req, HttpResponse.BodyHandlers.ofString()).statusCode());\n    }\n}\n"
+  }
+ ]
+}

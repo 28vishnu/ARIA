@@ -1,0 +1,6 @@
+# NOT installed on Render free tier. Install locally only if you enable the matching feature.
+chromadb          # JARVIS_ENABLE_VECTOR=1 (vector search; ~50 MB RAM just to import)
+sentence-transformers   # local embeddings (pulls in torch; far too large for 512 MB)
+torch
+rapidocr-onnxruntime    # OCR for images/scanned PDFs
+edge-tts                # text-to-speech

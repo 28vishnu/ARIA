@@ -46,7 +46,7 @@ import java.util.concurrent.Executors;
  * so the bundled file:// page does not depend on browser CORS behavior.
  */
 public class AriaGlassActivity extends Activity {
-    private static final String BACKEND = "https://aria-ai-s5go.onrender.com";
+    private static final String BACKEND = BuildConfig.BACKEND_URL;
     private static final String AUTH_PREFS = "aria_auth";
     private static final String TOKEN_KEY = "access_token";
     private static final String DEVICE_KEY = "device_id";

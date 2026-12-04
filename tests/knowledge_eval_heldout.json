@@ -1,0 +1,135 @@
+{
+ "description": "HELD-OUT set written after tuning; not used to tune the engine.",
+ "cases": [
+  {
+   "q": "can you explain how a stack works",
+   "expect_title": "Stack",
+   "domain": "computer_science"
+  },
+  {
+   "q": "Define polymorphism in OOP",
+   "expect_title": "Polymorphism",
+   "domain": "computer_science"
+  },
+  {
+   "q": "why is quicksort sometimes slow",
+   "expect_title": "Quicksort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "tell me about linked lists",
+   "expect_title": "Linked list",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how do I find the shortest path in a weighted graph",
+   "expect_title": "Dijkstra's algorithm",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what's a foreign key and primary key",
+   "expect_title": "Primary key",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what does an eigenvector do",
+   "expect_title": "Eigenvalue",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "how to solve a quadratic equation",
+   "expect_title": "Quadratic formula",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "meaning of standard deviation in statistics",
+   "expect_title": "Standard deviation",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what are the three laws of newton",
+   "expect_title": "Newton's laws of motion",
+   "domain": "physics"
+  },
+  {
+   "q": "how do plants make food from sunlight",
+   "expect_title": "Photosynthesis",
+   "domain": "biology"
+  },
+  {
+   "q": "what is the base pair rule in genetics",
+   "expect_title": "DNA",
+   "domain": "biology"
+  },
+  {
+   "q": "is 2 the only even prime",
+   "expect_title": "Prime number",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "how does git branching work",
+   "expect_title": "Git",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is rest api",
+   "expect_title": "API",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how fast does light travel",
+   "expect_title": "Speed of light",
+   "domain": "physics"
+  },
+  {
+   "q": "what is a thread",
+   "expect_title": "Process and thread",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain tcp handshake",
+   "expect_title": "TCP",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is the formula for voltage current and resistance",
+   "expect_title": "Ohm's law",
+   "domain": "physics"
+  },
+  {
+   "q": "how does evaporation fit into the water cycle",
+   "expect_title": "Water cycle",
+   "domain": "environment_general"
+  },
+  {
+   "q": "who is the prime minister of Canada",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what are the symptoms of diabetes",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I invest in mutual funds",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the history of the Roman Empire",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is a good name for my dog",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how does a blockchain work",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  }
+ ]
+}

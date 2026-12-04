@@ -1,0 +1,599 @@
+{
+ "schema": 1,
+ "source": {
+  "id": "jarvis_seed",
+  "name": "JARVIS seed pack (original text)",
+  "license": "CC0 1.0",
+  "attribution": "Written for the JARVIS project and released under CC0 1.0 (public domain dedication).",
+  "url": ""
+ },
+ "retrieved": "2026-11-29",
+ "docs": [
+  {
+   "title": "Binary search",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Binary search is an algorithm that finds a target value in a sorted array by repeatedly halving the search range. It compares the target with the middle element and discards the half that cannot contain it.",
+    "- It requires the data to be sorted.\n- Time complexity is O(log n); space is O(1) when written iteratively.\n- It returns the index of the target, or a not-found signal if the target is absent.",
+    "Example: Searching for 7 in [1, 3, 5, 7, 9]: the middle is 5, which is less than 7, so keep [7, 9]; the next middle is 7, found."
+   ]
+  },
+  {
+   "title": "Linear search",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Linear search checks each element of a list in order until it finds the target or reaches the end. It works on unsorted data.",
+    "- Time complexity is O(n) in the worst case.\n- It needs no preprocessing or sorting.\n- It is fine for small lists; binary search is faster on large sorted data.",
+    "Example: To find 4 in [9, 4, 7], compare 9, then 4: found at index 1."
+   ]
+  },
+  {
+   "title": "Bubble sort",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Bubble sort repeatedly steps through a list, swaps adjacent elements that are in the wrong order, and repeats until no swaps are needed.",
+    "- Worst and average time complexity are O(n^2); best case is O(n) with an early-exit check.\n- It is stable and sorts in place with O(1) extra space.\n- It is mainly used for teaching, not for large data.",
+    "Example: [5, 2, 4] becomes [2, 5, 4] and then [2, 4, 5]."
+   ]
+  },
+  {
+   "title": "Merge sort",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Merge sort is a divide and conquer algorithm that splits a list in half, sorts each half recursively, and merges the sorted halves.",
+    "- Time complexity is O(n log n) in the best, average and worst cases.\n- It needs O(n) extra space for merging.\n- It is stable, which keeps equal elements in their original order.",
+    "Example: [4, 1, 3, 2] splits into [4, 1] and [3, 2], which sort to [1, 4] and [2, 3] and merge to [1, 2, 3, 4]."
+   ]
+  },
+  {
+   "title": "Quicksort",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Quicksort picks a pivot element, partitions the list into elements smaller and larger than the pivot, and sorts the two parts recursively.",
+    "- Average time complexity is O(n log n); the worst case is O(n^2) with consistently bad pivots.\n- It sorts in place and is usually fast in practice.\n- It is not stable by default.",
+    "Example: With pivot 3 in [5, 1, 3, 4], the partitions are [1] and [5, 4]."
+   ]
+  },
+  {
+   "title": "Big O notation",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Big O notation describes how the running time or memory use of an algorithm grows as the input size n grows, ignoring constant factors. It gives an upper bound on growth.",
+    "- Common classes in increasing cost: O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n).\n- Only the dominant term matters, so 3n^2 + 5n is O(n^2).\n- It describes growth, not exact running time.",
+    "Example: A single loop over n items is O(n); a loop inside a loop is O(n^2)."
+   ]
+  },
+  {
+   "title": "Time complexity",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Time complexity measures how the number of steps an algorithm takes grows with the size of its input, usually written in Big O notation.",
+    "- Best, average and worst cases can differ.\n- Binary search is O(log n); merge sort is O(n log n); bubble sort is O(n^2)."
+   ]
+  },
+  {
+   "title": "Recursion",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Recursion is a technique where a function solves a problem by calling itself on smaller versions of the same problem until it reaches a base case.",
+    "- Every recursive function needs a base case that stops the calls.\n- Each call uses stack space, so very deep recursion can overflow the stack.\n- Many recursive solutions can be rewritten as loops.",
+    "Example: factorial(n) = n * factorial(n - 1), with factorial(0) = 1."
+   ]
+  },
+  {
+   "title": "Stack",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A stack is a data structure that follows last in, first out (LIFO) order: the most recently added item is the first removed.",
+    "- The main operations are push (add), pop (remove) and peek (look at the top), all O(1).\n- Stacks are used for function calls, undo features and expression evaluation.",
+    "Example: Push 1, push 2, push 3, then pop returns 3."
+   ]
+  },
+  {
+   "title": "Queue",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A queue is a data structure that follows first in, first out (FIFO) order: the oldest item is removed first.",
+    "- The main operations are enqueue (add at the back) and dequeue (remove from the front).\n- Queues are used in scheduling and in breadth first search.",
+    "Example: Enqueue A, B, C, then dequeue returns A."
+   ]
+  },
+  {
+   "title": "Linked list",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A linked list is a linear data structure where each node stores a value and a reference to the next node, so elements are not stored contiguously in memory.",
+    "- Inserting or deleting at a known node is O(1); finding an element is O(n).\n- There is no random access by index.\n- Variants include doubly linked and circular lists.",
+    "Example: Nodes 1 -> 2 -> 3 -> end form a singly linked list."
+   ]
+  },
+  {
+   "title": "Array",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "An array is a collection of elements stored in contiguous memory and accessed by index.",
+    "- Access by index is O(1).\n- Inserting or deleting in the middle is O(n) because elements shift.\n- Most languages fix the array size; dynamic arrays grow automatically."
+   ]
+  },
+  {
+   "title": "Hash table",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A hash table stores key-value pairs and uses a hash function to turn each key into an index, giving average O(1) lookup, insertion and deletion.",
+    "- Collisions happen when two keys map to the same index and are resolved by chaining or open addressing.\n- Worst-case lookup is O(n) with many collisions.\n- Python dictionaries and sets are hash tables.",
+    "Example: Storing 'age' -> 30: hash('age') chooses the bucket that holds the pair."
+   ]
+  },
+  {
+   "title": "Binary tree",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A binary tree is a hierarchical data structure in which each node has at most two children, called the left and right child.",
+    "- The top node is the root; nodes with no children are leaves.\n- Traversals include inorder, preorder, postorder and level order.\n- A tree with n nodes has height between log n and n."
+   ]
+  },
+  {
+   "title": "Binary search tree",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A binary search tree is a binary tree where every node's left subtree holds smaller values and its right subtree holds larger values.",
+    "- Search, insert and delete take O(log n) when balanced and O(n) when degenerate.\n- An inorder traversal visits values in sorted order.\n- Self-balancing variants include AVL and red-black trees.",
+    "Example: Inserting 5, 3, 8 puts 3 to the left of 5 and 8 to the right."
+   ]
+  },
+  {
+   "title": "Graph",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A graph is a set of vertices (nodes) connected by edges, used to model networks such as roads, friendships and web links.",
+    "- Edges can be directed or undirected and may carry weights.\n- Graphs are stored as adjacency lists or adjacency matrices.\n- Common algorithms include BFS, DFS and Dijkstra's algorithm."
+   ]
+  },
+  {
+   "title": "Breadth first search",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Breadth first search (BFS) explores a graph level by level, visiting all neighbours of a node before moving deeper, using a queue.",
+    "- It finds the shortest path in an unweighted graph.\n- Time complexity is O(V + E).\n- It needs memory proportional to the widest level."
+   ]
+  },
+  {
+   "title": "Depth first search",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Depth first search (DFS) explores a graph by going as deep as possible along each branch before backtracking, using recursion or a stack.",
+    "- Time complexity is O(V + E).\n- It is used for cycle detection, topological sorting and finding connected components."
+   ]
+  },
+  {
+   "title": "Dijkstra's algorithm",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Dijkstra's algorithm finds the shortest paths from one source vertex to all other vertices in a graph with non-negative edge weights.",
+    "- It repeatedly picks the unvisited vertex with the smallest known distance and relaxes its edges.\n- With a binary heap the time complexity is O((V + E) log V).\n- It does not work with negative edge weights; use Bellman-Ford instead."
+   ]
+  },
+  {
+   "title": "Dynamic programming",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Dynamic programming solves a problem by breaking it into overlapping subproblems and storing each result so it is computed only once.",
+    "- It applies when a problem has optimal substructure and overlapping subproblems.\n- Two styles: top-down memoization and bottom-up tabulation.\n- It turns exponential recursion into polynomial time.",
+    "Example: Computing Fibonacci numbers with a table takes O(n) instead of O(2^n)."
+   ]
+  },
+  {
+   "title": "Greedy algorithm",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A greedy algorithm builds a solution step by step, always taking the choice that looks best at that moment without reconsidering.",
+    "- It is correct only for problems with the greedy-choice property.\n- Examples: Huffman coding, Kruskal's and Prim's minimum spanning tree algorithms, activity selection."
+   ]
+  },
+  {
+   "title": "Object-oriented programming",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Object-oriented programming (OOP) organizes code into objects that bundle data (attributes) with behaviour (methods).",
+    "- Four core ideas: encapsulation, abstraction, inheritance and polymorphism.\n- A class is a blueprint and an object is an instance of a class.",
+    "Example: A Car class with a speed attribute and an accelerate() method; each car object has its own speed."
+   ]
+  },
+  {
+   "title": "Inheritance",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Inheritance lets a class reuse and extend the attributes and methods of another class, creating a parent-child relationship.",
+    "- The child (subclass) can override parent methods.\n- It models an is-a relationship, such as Dog is an Animal."
+   ]
+  },
+  {
+   "title": "Polymorphism",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Polymorphism lets different classes be used through the same interface, so one call such as speak() behaves differently for a Dog and a Cat.",
+    "- Compile-time polymorphism uses overloading; run-time polymorphism uses overriding.\n- It reduces conditional logic and makes code easier to extend."
+   ]
+  },
+  {
+   "title": "Encapsulation",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Encapsulation bundles data and the methods that operate on it into one unit and restricts direct access to the internal state.",
+    "- It is usually done with private attributes and public getter or setter methods.\n- It protects an object's invariants and hides implementation details."
+   ]
+  },
+  {
+   "title": "SQL",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "SQL (Structured Query Language) is the standard language for defining, querying and modifying data in relational databases.",
+    "- Core commands: SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER and DROP.\n- JOIN combines rows from related tables; GROUP BY aggregates rows.",
+    "Example: SELECT name FROM students WHERE marks > 80;"
+   ]
+  },
+  {
+   "title": "Primary key",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A primary key is a column, or set of columns, that uniquely identifies each row in a database table and cannot be null.",
+    "- A table has exactly one primary key.\n- A foreign key in another table refers to a primary key to link tables."
+   ]
+  },
+  {
+   "title": "Database normalization",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Database normalization organizes tables to reduce redundancy and avoid update anomalies by splitting data into related tables.",
+    "- First normal form: atomic values. Second: no partial dependency on a composite key. Third: no transitive dependency.\n- Too much normalization can require many joins and slow reads."
+   ]
+  },
+  {
+   "title": "Operating system",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "An operating system (OS) is software that manages hardware and provides services for programs, including process scheduling, memory management, file systems and device control.",
+    "- Examples: Linux, Windows, macOS, Android.\n- The kernel is the core part that talks directly to the hardware."
+   ]
+  },
+  {
+   "title": "Process and thread",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A process is a running program with its own memory space, while a thread is a lightweight unit of execution inside a process that shares the process's memory.",
+    "- Threads are cheaper to create and switch than processes.\n- Shared memory between threads needs synchronization to avoid race conditions."
+   ]
+  },
+  {
+   "title": "Deadlock",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A deadlock is a situation where two or more processes each wait for a resource held by another, so none can continue.",
+    "- Four conditions must all hold: mutual exclusion, hold and wait, no preemption, circular wait.\n- Prevent it by breaking one condition, for example by acquiring locks in a fixed order."
+   ]
+  },
+  {
+   "title": "Compiler",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A compiler translates source code written in a high-level language into machine code or another lower-level form before the program runs.",
+    "- Main phases: lexical analysis, parsing, semantic analysis, optimization and code generation.\n- An interpreter, by contrast, executes code step by step without producing a separate executable."
+   ]
+  },
+  {
+   "title": "HTTP",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "HTTP (HyperText Transfer Protocol) is the request-response protocol that web browsers and servers use to exchange pages and data.",
+    "- Common methods: GET, POST, PUT and DELETE.\n- Status codes: 200 OK, 404 Not Found, 500 Internal Server Error.\n- HTTPS is HTTP over TLS encryption."
+   ]
+  },
+  {
+   "title": "TCP",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "TCP (Transmission Control Protocol) is a reliable, connection-oriented transport protocol that delivers data in order and retransmits lost packets.",
+    "- A connection starts with a three-way handshake: SYN, SYN-ACK, ACK.\n- UDP is the faster, connectionless alternative with no delivery guarantee."
+   ]
+  },
+  {
+   "title": "DNS",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "DNS (Domain Name System) translates human-readable domain names such as example.com into IP addresses.",
+    "- Resolvers cache answers for a time set by the record's TTL.\n- Common record types: A, AAAA, CNAME, MX."
+   ]
+  },
+  {
+   "title": "API",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "An API (Application Programming Interface) is a defined way for one piece of software to request services or data from another.",
+    "- A REST API uses HTTP methods on URLs and usually returns JSON.\n- The API contract describes endpoints, inputs and outputs."
+   ]
+  },
+  {
+   "title": "Git",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "Git is a distributed version control system that records snapshots of a project so changes can be tracked, branched and merged.",
+    "- Common commands: git init, add, commit, branch, merge, push and pull.\n- A commit is a snapshot with a message; a branch is a movable pointer to a commit.",
+    "Example: git add . then git commit -m \"Fix bug\" saves the current changes locally."
+   ]
+  },
+  {
+   "title": "Python list comprehension",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A Python list comprehension builds a new list from an iterable in one expression, optionally filtering items with a condition.",
+    "- Syntax: [expression for item in iterable if condition].\n- It is usually shorter and faster than an equivalent for loop that appends.",
+    "Example: [x * x for x in range(5) if x % 2 == 0] gives [0, 4, 16]."
+   ]
+  },
+  {
+   "title": "Python decorator",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "A Python decorator is a function that takes another function and returns a modified version of it, applied with the @ syntax above a function definition.",
+    "- Common uses: logging, timing, caching and access control.\n- functools.wraps keeps the original function's name and docstring."
+   ]
+  },
+  {
+   "title": "Derivative",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "The derivative of a function measures how fast its output changes as its input changes; geometrically it is the slope of the tangent line.",
+    "- Power rule: the derivative of x^n is n * x^(n-1).\n- Product, quotient and chain rules handle combined functions.\n- The derivative of a constant is 0.",
+    "Example: The derivative of x^3 + 2x is 3x^2 + 2."
+   ]
+  },
+  {
+   "title": "Integral",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "An integral measures accumulated quantity; the definite integral of a function over an interval equals the signed area under its curve.",
+    "- The fundamental theorem of calculus links integrals and derivatives.\n- An indefinite integral is an antiderivative plus a constant C.",
+    "Example: The integral of x^2 from 0 to 3 is 9."
+   ]
+  },
+  {
+   "title": "Matrix",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "A matrix is a rectangular array of numbers arranged in rows and columns, used to represent linear transformations and systems of linear equations.",
+    "- Matrix multiplication needs the number of columns of the first to equal the number of rows of the second.\n- It is not commutative: AB is generally not BA."
+   ]
+  },
+  {
+   "title": "Determinant",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "The determinant is a single number computed from a square matrix that tells whether the matrix is invertible and how it scales area or volume.",
+    "- A matrix is invertible exactly when its determinant is not zero.\n- For a 2x2 matrix [[a, b], [c, d]] the determinant is ad - bc.",
+    "Example: For [[1, 2], [3, 4]] the determinant is 1*4 - 2*3 = -2."
+   ]
+  },
+  {
+   "title": "Eigenvalue",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "An eigenvector of a square matrix A is a nonzero vector v that A only scales, so Av = lambda v; the scale factor lambda is the eigenvalue.",
+    "- Eigenvalues are the roots of det(A - lambda I) = 0.\n- They are used in stability analysis, PCA and vibration problems."
+   ]
+  },
+  {
+   "title": "Prime number",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "A prime number is a natural number greater than 1 whose only positive divisors are 1 and itself.",
+    "- 2 is the only even prime.\n- Every integer above 1 factors uniquely into primes (fundamental theorem of arithmetic).\n- There are infinitely many primes.",
+    "Example: The first primes are 2, 3, 5, 7, 11, 13."
+   ]
+  },
+  {
+   "title": "Pythagorean theorem",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "The Pythagorean theorem states that in a right triangle the square of the hypotenuse equals the sum of the squares of the other two sides: a^2 + b^2 = c^2.",
+    "- It only applies to right triangles.\n- Integer solutions such as 3-4-5 are called Pythagorean triples.",
+    "Example: Legs 3 and 4 give a hypotenuse of sqrt(9 + 16) = 5."
+   ]
+  },
+  {
+   "title": "Quadratic formula",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "The quadratic formula gives the solutions of ax^2 + bx + c = 0 as x = (-b ± sqrt(b^2 - 4ac)) / (2a).",
+    "- The discriminant b^2 - 4ac decides the roots: positive gives two real roots, zero gives one, negative gives two complex roots.",
+    "Example: For x^2 - 5x + 6 = 0 the roots are x = 2 and x = 3."
+   ]
+  },
+  {
+   "title": "Probability",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "Probability is a number from 0 to 1 that measures how likely an event is; for equally likely outcomes it is favourable outcomes divided by total outcomes.",
+    "- The probabilities of all outcomes sum to 1.\n- For independent events, P(A and B) = P(A) * P(B).",
+    "Example: The probability of rolling a 4 on a fair die is 1/6."
+   ]
+  },
+  {
+   "title": "Bayes' theorem",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "Bayes' theorem updates the probability of a hypothesis after seeing evidence: P(A|B) = P(B|A) * P(A) / P(B).",
+    "- It is the basis of Bayesian inference and spam filters.\n- The prior P(A) is your belief before the evidence; P(A|B) is the posterior."
+   ]
+  },
+  {
+   "title": "Standard deviation",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "Standard deviation measures how spread out values are around their mean; it is the square root of the variance.",
+    "- A small value means data cluster near the mean.\n- Population uses division by n; sample uses n - 1.",
+    "Example: For 2, 4, 4, 4, 5, 5, 7, 9 the population standard deviation is 2."
+   ]
+  },
+  {
+   "title": "Mean, median and mode",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "The mean is the average of the values, the median is the middle value when sorted, and the mode is the most frequent value.",
+    "- The median is less affected by outliers than the mean.\n- A data set can have no mode or several modes.",
+    "Example: For 1, 2, 2, 3, 12 the mean is 4, the median is 2 and the mode is 2."
+   ]
+  },
+  {
+   "title": "Logarithm",
+   "domain": "mathematics_statistics",
+   "url": "",
+   "chunks": [
+    "A logarithm is the exponent to which a base must be raised to get a number: log_b(x) = y means b^y = x.",
+    "- log(ab) = log a + log b and log(a/b) = log a - log b.\n- The natural logarithm ln uses base e (about 2.71828).",
+    "Example: log base 2 of 8 is 3 because 2^3 = 8."
+   ]
+  },
+  {
+   "title": "Photosynthesis",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "Photosynthesis is the process by which plants, algae and some bacteria use light energy to turn carbon dioxide and water into glucose and oxygen.",
+    "- It takes place mainly in chloroplasts, using the pigment chlorophyll.\n- Overall equation: 6CO2 + 6H2O + light -> C6H12O6 + 6O2."
+   ]
+  },
+  {
+   "title": "Newton's laws of motion",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "Newton's three laws of motion describe how forces affect movement: inertia, F = ma, and equal and opposite reactions.",
+    "- First law: an object keeps its state of motion unless a net force acts on it.\n- Second law: net force equals mass times acceleration (F = ma).\n- Third law: every action has an equal and opposite reaction."
+   ]
+  },
+  {
+   "title": "Gravity",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "Gravity is the attractive force between objects with mass; on Earth it gives falling objects an acceleration of about 9.8 m/s^2.",
+    "- Newton's law: F = G m1 m2 / r^2.\n- General relativity describes gravity as the curvature of spacetime."
+   ]
+  },
+  {
+   "title": "DNA",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "DNA (deoxyribonucleic acid) is the molecule that carries genetic instructions in living organisms, shaped like a double helix.",
+    "- It is built from four bases: adenine, thymine, guanine and cytosine; A pairs with T and G pairs with C.\n- Genes are DNA segments that code for proteins."
+   ]
+  },
+  {
+   "title": "Atom",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "An atom is the basic unit of a chemical element, made of a nucleus of protons and neutrons surrounded by electrons.",
+    "- The number of protons is the atomic number and defines the element.\n- Electrons occupy energy levels around the nucleus."
+   ]
+  },
+  {
+   "title": "Speed of light",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "The speed of light in a vacuum is exactly 299,792,458 metres per second, about 3 x 10^8 m/s, and nothing with mass can reach it.",
+    "- Light takes about 8 minutes to travel from the Sun to Earth.\n- It is the constant c in E = mc^2."
+   ]
+  },
+  {
+   "title": "Water cycle",
+   "domain": "environment_general",
+   "url": "",
+   "chunks": [
+    "The water cycle is the continuous movement of water between oceans, atmosphere and land through evaporation, condensation, precipitation and runoff.",
+    "- The Sun's heat drives evaporation.\n- Water vapour cools into clouds (condensation) and falls as rain or snow (precipitation)."
+   ]
+  },
+  {
+   "title": "Ohm's law",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "Ohm's law states that the current through a conductor is proportional to the voltage across it: V = I R.",
+    "- V is voltage in volts, I is current in amperes and R is resistance in ohms.\n- Power is P = V I.",
+    "Example: A 12 V supply across a 4 ohm resistor drives a current of 3 A."
+   ]
+  },
+  {
+   "title": "Natural selection",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "Natural selection is the process by which organisms with traits better suited to their environment tend to survive and reproduce more, so those traits become more common over generations.",
+    "- It requires variation, inheritance and differential reproduction.\n- It is the main mechanism of evolution proposed by Charles Darwin."
+   ]
+  },
+  {
+   "title": "Mitosis",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "Mitosis is the type of cell division that produces two genetically identical daughter cells from one parent cell.",
+    "- Stages: prophase, metaphase, anaphase and telophase.\n- It is used for growth and tissue repair; meiosis makes gametes instead."
+   ]
+  }
+ ]
+}
