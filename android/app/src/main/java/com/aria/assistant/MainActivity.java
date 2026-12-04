@@ -54,7 +54,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(9, 12, 20), PANEL = Color.argb(154, 28, 35, 52), PANEL2 = Color.argb(194, 49, 61, 87);
     private static final int TEXT = Color.rgb(242, 245, 252), MUTED = Color.rgb(165, 176, 197), ACCENT = Color.rgb(127, 155, 255);
-    private static final String DEFAULT_SERVER = "https://aria-ai-s5go.onrender.com";
+    private static final String DEFAULT_SERVER = BuildConfig.BACKEND_URL;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private String activeChatId = "";
     private final ArrayList<ChatRecord> chatHistory = new ArrayList<>();

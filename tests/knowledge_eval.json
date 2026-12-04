@@ -1,0 +1,985 @@
+{
+ "description": "Evaluation for the SEED knowledge pack. Re-run against the full pack after building it; out_of_scope questions must get the honest fallback (no answer).",
+ "cases": [
+  {
+   "q": "What is binary search?",
+   "expect_title": "Binary search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain binary search algorithm",
+   "expect_title": "Binary search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how does binary search work",
+   "expect_title": "Binary search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is linear search",
+   "expect_title": "Linear search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is bubble sort",
+   "expect_title": "Bubble sort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how does bubble sort work",
+   "expect_title": "Bubble sort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is merge sort",
+   "expect_title": "Merge sort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain the time complexity of merge sort",
+   "expect_title": "Merge sort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is quicksort",
+   "expect_title": "Quicksort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how does quick sort pick a pivot",
+   "expect_title": "Quicksort",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is big o notation",
+   "expect_title": "Big O notation",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain big o",
+   "expect_title": "Big O notation",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is time complexity",
+   "expect_title": "Time complexity",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is recursion",
+   "expect_title": "Recursion",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain recursion with an example",
+   "expect_title": "Recursion",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a stack data structure",
+   "expect_title": "Stack",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what does LIFO mean",
+   "expect_title": "Stack",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a queue",
+   "expect_title": "Queue",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is FIFO",
+   "expect_title": "Queue",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a linked list",
+   "expect_title": "Linked list",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is an array",
+   "expect_title": "Array",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a hash table",
+   "expect_title": "Hash table",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how do hash tables handle collisions",
+   "expect_title": "Hash table",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a binary tree",
+   "expect_title": "Binary tree",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a binary search tree",
+   "expect_title": "Binary search tree",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is BST",
+   "expect_title": "Binary search tree",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a graph in computer science",
+   "expect_title": "Graph",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is bfs",
+   "expect_title": "Breadth first search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain breadth first search",
+   "expect_title": "Breadth first search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is dfs",
+   "expect_title": "Depth first search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain depth first search",
+   "expect_title": "Depth first search",
+   "domain": "computer_science"
+  },
+  {
+   "q": "how does dijkstra's algorithm work",
+   "expect_title": "Dijkstra's algorithm",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is dijkstra algorithm",
+   "expect_title": "Dijkstra's algorithm",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is dynamic programming",
+   "expect_title": "Dynamic programming",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain memoization and tabulation",
+   "expect_title": "Dynamic programming",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a greedy algorithm",
+   "expect_title": "Greedy algorithm",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is oop",
+   "expect_title": "Object-oriented programming",
+   "domain": "computer_science"
+  },
+  {
+   "q": "explain object oriented programming",
+   "expect_title": "Object-oriented programming",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is inheritance in programming",
+   "expect_title": "Inheritance",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is polymorphism",
+   "expect_title": "Polymorphism",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is encapsulation",
+   "expect_title": "Encapsulation",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is sql",
+   "expect_title": "SQL",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a primary key",
+   "expect_title": "Primary key",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is database normalization",
+   "expect_title": "Database normalization",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is an operating system",
+   "expect_title": "Operating system",
+   "domain": "computer_science"
+  },
+  {
+   "q": "difference between a process and a thread",
+   "expect_title": "Process and thread",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a deadlock",
+   "expect_title": "Deadlock",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is deadlock in os",
+   "expect_title": "Deadlock",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a compiler",
+   "expect_title": "Compiler",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is http",
+   "expect_title": "HTTP",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is tcp",
+   "expect_title": "TCP",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is dns",
+   "expect_title": "DNS",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is an api",
+   "expect_title": "API",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is git",
+   "expect_title": "Git",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a python list comprehension",
+   "expect_title": "Python list comprehension",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a python decorator",
+   "expect_title": "Python decorator",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is a derivative",
+   "expect_title": "Derivative",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is the derivative in calculus",
+   "expect_title": "Derivative",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is an integral",
+   "expect_title": "Integral",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is a matrix",
+   "expect_title": "Matrix",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is a determinant",
+   "expect_title": "Determinant",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "how do you compute the determinant of a 2x2 matrix",
+   "expect_title": "Determinant",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is an eigenvalue",
+   "expect_title": "Eigenvalue",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is a prime number",
+   "expect_title": "Prime number",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is the pythagorean theorem",
+   "expect_title": "Pythagorean theorem",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is the quadratic formula",
+   "expect_title": "Quadratic formula",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is probability",
+   "expect_title": "Probability",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is bayes theorem",
+   "expect_title": "Bayes' theorem",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is standard deviation",
+   "expect_title": "Standard deviation",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is the difference between mean median and mode",
+   "expect_title": "Mean, median and mode",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is a logarithm",
+   "expect_title": "Logarithm",
+   "domain": "mathematics_statistics"
+  },
+  {
+   "q": "what is photosynthesis",
+   "expect_title": "Photosynthesis",
+   "domain": "biology"
+  },
+  {
+   "q": "explain newton's laws of motion",
+   "expect_title": "Newton's laws of motion",
+   "domain": "physics"
+  },
+  {
+   "q": "what is gravity",
+   "expect_title": "Gravity",
+   "domain": "physics"
+  },
+  {
+   "q": "what is dna",
+   "expect_title": "DNA",
+   "domain": "biology"
+  },
+  {
+   "q": "what is an atom",
+   "expect_title": "Atom",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is the speed of light",
+   "expect_title": "Speed of light",
+   "domain": "physics"
+  },
+  {
+   "q": "explain the water cycle",
+   "expect_title": "Water cycle",
+   "domain": "environment_general"
+  },
+  {
+   "q": "what is ohm's law",
+   "expect_title": "Ohm's law",
+   "domain": "physics"
+  },
+  {
+   "q": "what is natural selection",
+   "expect_title": "Natural selection",
+   "domain": "biology"
+  },
+  {
+   "q": "what is mitosis",
+   "expect_title": "Mitosis",
+   "domain": "biology"
+  },
+  {
+   "q": "What is the capital of Mongolia?",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who won the 2022 football world cup",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "tell me a joke",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the best pizza in new york",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I bake sourdough bread",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the weather in Paris today",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who is the president of France",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the stock price of Apple",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "translate good morning to Japanese",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the meaning of life",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I fix my car engine",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who wrote Hamlet",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the population of Brazil",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "recommend a good movie",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is bitcoin trading at",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how tall is mount everest",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the plot of Inception",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I lose weight fast",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the latest iPhone",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "when is the next solar eclipse",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "write me a poem about autumn",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the cure for the common cold",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do vaccines for malaria work",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the tallest building in the world",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how many calories are in an avocado",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is quantum chromodynamics",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I sort a list in python",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the solar system",
+   "expect_title": "Solar System",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "how many planets are in the solar system",
+   "expect_title": "Solar System",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is a black hole",
+   "expect_title": "Black hole",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is an event horizon",
+   "expect_title": "Black hole",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is a light-year",
+   "expect_title": "Light-year",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "how far is a light year",
+   "expect_title": "Light-year",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "why does the moon have phases",
+   "expect_title": "Phases of the Moon",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is a galaxy",
+   "expect_title": "Galaxy",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is the milky way",
+   "expect_title": "Galaxy",
+   "domain": "astronomy_space"
+  },
+  {
+   "q": "what is the periodic table",
+   "expect_title": "Periodic table",
+   "domain": "chemistry"
+  },
+  {
+   "q": "who created the periodic table",
+   "expect_title": "Periodic table",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is a chemical bond",
+   "expect_title": "Chemical bond",
+   "domain": "chemistry"
+  },
+  {
+   "q": "difference between ionic and covalent bonds",
+   "expect_title": "Chemical bond",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is ph",
+   "expect_title": "pH",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what does a ph of 7 mean",
+   "expect_title": "pH",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is the law of conservation of mass",
+   "expect_title": "Law of conservation of mass",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is a mole in chemistry",
+   "expect_title": "Mole (chemistry)",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is avogadro's number",
+   "expect_title": "Mole (chemistry)",
+   "domain": "chemistry"
+  },
+  {
+   "q": "what is a cell in biology",
+   "expect_title": "Cell",
+   "domain": "biology"
+  },
+  {
+   "q": "what is an enzyme",
+   "expect_title": "Enzyme",
+   "domain": "biology"
+  },
+  {
+   "q": "what is an ecosystem",
+   "expect_title": "Ecosystem",
+   "domain": "biology"
+  },
+  {
+   "q": "what is conservation of energy",
+   "expect_title": "Conservation of energy",
+   "domain": "physics"
+  },
+  {
+   "q": "what is momentum",
+   "expect_title": "Momentum",
+   "domain": "physics"
+  },
+  {
+   "q": "what are the laws of thermodynamics",
+   "expect_title": "Laws of thermodynamics",
+   "domain": "physics"
+  },
+  {
+   "q": "what is a sound wave",
+   "expect_title": "Sound wave",
+   "domain": "physics"
+  },
+  {
+   "q": "what is phishing",
+   "expect_title": "Phishing",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "how do i spot a phishing email",
+   "expect_title": "Phishing",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is encryption",
+   "expect_title": "Encryption",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is symmetric and asymmetric encryption",
+   "expect_title": "Encryption",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is public key cryptography",
+   "expect_title": "Public-key cryptography",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is a hash function",
+   "expect_title": "Hash function",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "how should passwords be stored",
+   "expect_title": "Hash function",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is sql injection",
+   "expect_title": "SQL injection",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "how to prevent sql injection",
+   "expect_title": "SQL injection",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is multi factor authentication",
+   "expect_title": "Multi-factor authentication",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is mfa",
+   "expect_title": "Multi-factor authentication",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is a firewall",
+   "expect_title": "Firewall",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is malware",
+   "expect_title": "Malware",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is ransomware",
+   "expect_title": "Malware",
+   "domain": "cybersecurity"
+  },
+  {
+   "q": "what is machine learning",
+   "expect_title": "Machine learning",
+   "domain": "artificial_intelligence"
+  },
+  {
+   "q": "what is a neural network",
+   "expect_title": "Neural network",
+   "domain": "artificial_intelligence"
+  },
+  {
+   "q": "what is overfitting",
+   "expect_title": "Overfitting",
+   "domain": "artificial_intelligence"
+  },
+  {
+   "q": "what is gradient descent",
+   "expect_title": "Gradient descent",
+   "domain": "artificial_intelligence"
+  },
+  {
+   "q": "difference between supervised and unsupervised learning",
+   "expect_title": "Supervised and unsupervised learning",
+   "domain": "artificial_intelligence"
+  },
+  {
+   "q": "what is a transistor",
+   "expect_title": "Transistor",
+   "domain": "engineering_technology"
+  },
+  {
+   "q": "what is a capacitor",
+   "expect_title": "Capacitor",
+   "domain": "engineering_technology"
+  },
+  {
+   "q": "what is the binary number system",
+   "expect_title": "Binary number system",
+   "domain": "computer_science"
+  },
+  {
+   "q": "what is the french revolution",
+   "expect_title": "French Revolution",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "explain the french revolution",
+   "expect_title": "French Revolution",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "what was the industrial revolution",
+   "expect_title": "Industrial Revolution",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "when did world war 2 start",
+   "expect_title": "World War II",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "what was world war ii",
+   "expect_title": "World War II",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "when did india get independence",
+   "expect_title": "Indian independence",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "what was the renaissance",
+   "expect_title": "Renaissance",
+   "domain": "history_civilization"
+  },
+  {
+   "q": "what are the seven continents",
+   "expect_title": "Continents",
+   "domain": "geography_earth"
+  },
+  {
+   "q": "what is plate tectonics",
+   "expect_title": "Plate tectonics",
+   "domain": "geography_earth"
+  },
+  {
+   "q": "what is latitude and longitude",
+   "expect_title": "Latitude and longitude",
+   "domain": "geography_earth"
+  },
+  {
+   "q": "what is inflation",
+   "expect_title": "Inflation",
+   "domain": "economics_finance"
+  },
+  {
+   "q": "what is supply and demand",
+   "expect_title": "Supply and demand",
+   "domain": "economics_finance"
+  },
+  {
+   "q": "what is gdp",
+   "expect_title": "Gross domestic product",
+   "domain": "economics_finance"
+  },
+  {
+   "q": "what is opportunity cost",
+   "expect_title": "Opportunity cost",
+   "domain": "economics_finance"
+  },
+  {
+   "q": "what is compound interest",
+   "expect_title": "Compound interest",
+   "domain": "economics_finance"
+  },
+  {
+   "q": "who was shakespeare",
+   "expect_title": "Shakespeare",
+   "domain": "languages_literature"
+  },
+  {
+   "q": "what is a metaphor",
+   "expect_title": "Metaphor",
+   "domain": "languages_literature"
+  },
+  {
+   "q": "what is democracy",
+   "expect_title": "Democracy",
+   "domain": "law_government"
+  },
+  {
+   "q": "what is separation of powers",
+   "expect_title": "Separation of powers",
+   "domain": "law_government"
+  },
+  {
+   "q": "what is a constitution",
+   "expect_title": "Constitution",
+   "domain": "law_government"
+  },
+  {
+   "q": "what is the greenhouse effect",
+   "expect_title": "Greenhouse effect",
+   "domain": "environment_general"
+  },
+  {
+   "q": "difference between weather and climate",
+   "expect_title": "Weather and climate",
+   "domain": "environment_general"
+  },
+  {
+   "q": "what is renewable energy",
+   "expect_title": "Renewable energy",
+   "domain": "environment_general"
+  },
+  {
+   "q": "what is swot analysis",
+   "expect_title": "SWOT analysis",
+   "domain": "business_management"
+  },
+  {
+   "q": "what is spaced repetition",
+   "expect_title": "Spaced repetition",
+   "domain": "education_exam"
+  },
+  {
+   "q": "what is maslow's hierarchy of needs",
+   "expect_title": "Maslow's hierarchy of needs",
+   "domain": "philosophy_psychology"
+  },
+  {
+   "q": "what is cognitive bias",
+   "expect_title": "Cognitive bias",
+   "domain": "philosophy_psychology"
+  },
+  {
+   "q": "what is the boiling point of mercury in kelvin on venus",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who is the richest person in the world",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do i apply for a passport",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the best programming language to learn first",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "explain the cold war",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the gdp of india this year",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "translate hello to french",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how do I cure a headache",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who painted the mona lisa",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the price of gold today",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is a good laptop under 50000",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "how many moons does saturn have",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "who discovered penicillin",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  },
+  {
+   "q": "what is the speed of a cheetah",
+   "expect_fallback": true,
+   "domain": "out_of_scope"
+  }
+ ]
+}

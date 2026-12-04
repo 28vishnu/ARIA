@@ -10,10 +10,16 @@ def storePath = System.getenv('ARIA_KEYSTORE_PATH')
 def storePass = System.getenv('ARIA_KEYSTORE_PASSWORD')
 def aliasValue = System.getenv('ARIA_KEY_ALIAS')
 def keyPass = System.getenv('ARIA_KEY_PASSWORD')
+// Backend URL is configurable at build time (env JARVIS_BACKEND_URL); the default is the previous hard-coded value.
+def backendUrl = System.getenv('JARVIS_BACKEND_URL') ?: 'https://aria-ai-s5go.onrender.com'
 
 android {
     namespace = 'com.aria.assistant'
     compileSdk = 35
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = 'com.aria.assistant'
@@ -21,6 +27,7 @@ android {
         targetSdk = 35
         versionCode = buildVersionCode
         versionName = buildVersionName
+        buildConfigField 'String', 'BACKEND_URL', "\"${backendUrl}\""
     }
 
     signingConfigs {

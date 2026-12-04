@@ -1,4 +1,31 @@
+# secrets
 .env
-.venv
-__pycache__
+.env.*
+!.env.example
+token.json
+credentials.json
+client_secret*.json
+*.keystore
+*.jks
+android/local.properties
+
+# local data / databases
+*.db
+*.sqlite*
+chroma*/
+aria_vectors/
+aria_data/
+
+# python / node
+venv/
+.venv/
+__pycache__/
 *.pyc
+node_modules/
+
+# logs / build output
+*.log
+uvicorn_*.txt
+android/.gradle/
+android/app/build/
+dist/

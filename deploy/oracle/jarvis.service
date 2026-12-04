@@ -1,0 +1,16 @@
+# systemd unit: start JARVIS at boot. Install: sudo cp deploy/oracle/jarvis.service /etc/systemd/system/ && sudo systemctl enable --now jarvis
+[Unit]
+Description=JARVIS assistant (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/jarvis
+ExecStart=/usr/bin/docker compose -f deploy/oracle/docker-compose.yml --env-file deploy/oracle/.env up -d --build
+ExecStop=/usr/bin/docker compose -f deploy/oracle/docker-compose.yml down
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

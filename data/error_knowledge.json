@@ -1,0 +1,380 @@
+{
+ "description": "Original CC0 text: common error types, likely causes and fixes (used by the trace analyzer).",
+ "errors": [
+  {
+   "match": "ModuleNotFoundError|No module named",
+   "family": "python",
+   "causes": [
+    "The package isn't installed in the interpreter that runs the code.",
+    "A virtual environment isn't activated, or the module name is misspelled.",
+    "A local file shadows the module name."
+   ],
+   "fixes": [
+    "pip install <package> in the same environment (python -m pip).",
+    "Check `python -c 'import sys; print(sys.executable)'`.",
+    "Rename local files that clash with module names."
+   ]
+  },
+  {
+   "match": "ImportError.*cannot import name",
+   "family": "python",
+   "causes": [
+    "The name doesn't exist in that module or version.",
+    "A circular import between your own modules."
+   ],
+   "fixes": [
+    "Check the library version and docs for the name.",
+    "Move the import inside the function or restructure to break the cycle."
+   ]
+  },
+  {
+   "match": "AttributeError.*NoneType",
+   "family": "python",
+   "causes": [
+    "A function returned None where you expected an object.",
+    "A variable was never assigned or an earlier step failed silently."
+   ],
+   "fixes": [
+    "Print or log the value just before this line.",
+    "Check the function that produced it returns on every path.",
+    "Handle the None case explicitly."
+   ]
+  },
+  {
+   "match": "AttributeError",
+   "family": "python",
+   "causes": [
+    "The object doesn't have that attribute or method (typo, wrong type, or different library version)."
+   ],
+   "fixes": [
+    "Print type(obj) and dir(obj).",
+    "Check the spelling and the library docs for your version."
+   ]
+  },
+  {
+   "match": "TypeError.*not callable",
+   "family": "python",
+   "causes": [
+    "You used parentheses on something that isn't a function (a variable or module shadowed a function name)."
+   ],
+   "fixes": [
+    "Check you didn't overwrite a function name with a value.",
+    "Look for `module(...)` where `module.function(...)` was meant."
+   ]
+  },
+  {
+   "match": "TypeError.*unsupported operand|can only concatenate",
+   "family": "python",
+   "causes": [
+    "Two values of incompatible types were combined (for example str + int)."
+   ],
+   "fixes": [
+    "Convert explicitly: str(x), int(x), float(x).",
+    "Use f-strings for text."
+   ]
+  },
+  {
+   "match": "TypeError.*(missing \\d+ required|takes \\d+ positional)",
+   "family": "python",
+   "causes": [
+    "The call has the wrong number of arguments (often forgetting `self` or a parameter)."
+   ],
+   "fixes": [
+    "Compare the call with the function definition.",
+    "For methods, call them on an instance."
+   ]
+  },
+  {
+   "match": "KeyError",
+   "family": "python",
+   "causes": [
+    "The dictionary has no such key (typo, different casing, or the data is shaped differently than assumed)."
+   ],
+   "fixes": [
+    "Use dict.get(key) or `key in d` first.",
+    "Print d.keys() to see what is there."
+   ]
+  },
+  {
+   "match": "IndexError",
+   "family": "python",
+   "causes": [
+    "The index is past the end of the list, or the list is empty."
+   ],
+   "fixes": [
+    "Check len() before indexing.",
+    "Remember valid indexes are 0 to len-1."
+   ]
+  },
+  {
+   "match": "ValueError.*invalid literal for int",
+   "family": "python",
+   "causes": [
+    "The text isn't a valid whole number (spaces, decimals, empty string)."
+   ],
+   "fixes": [
+    "Strip the text and validate before converting.",
+    "Use float() first if decimals are possible."
+   ]
+  },
+  {
+   "match": "ValueError",
+   "family": "python",
+   "causes": [
+    "The value has the right type but an unacceptable content."
+   ],
+   "fixes": [
+    "Read the message: it normally says what was expected.",
+    "Validate inputs earlier."
+   ]
+  },
+  {
+   "match": "ZeroDivisionError|division by zero",
+   "family": "python",
+   "causes": [
+    "A divisor became zero."
+   ],
+   "fixes": [
+    "Check the denominator first.",
+    "Decide what the result should be when it is zero."
+   ]
+  },
+  {
+   "match": "FileNotFoundError|No such file or directory",
+   "family": "python",
+   "causes": [
+    "The path is wrong or relative to a different working directory."
+   ],
+   "fixes": [
+    "Print os.getcwd() and the absolute path.",
+    "Use pathlib and build paths from the script location."
+   ]
+  },
+  {
+   "match": "PermissionError|Permission denied",
+   "family": "python",
+   "causes": [
+    "The process isn't allowed to read/write that path, or the file is open elsewhere."
+   ],
+   "fixes": [
+    "Check permissions and that no other program holds the file.",
+    "Write to a user-owned folder."
+   ]
+  },
+  {
+   "match": "RecursionError|maximum recursion depth",
+   "family": "python",
+   "causes": [
+    "A recursive function never reaches its base case, or the input is too deep."
+   ],
+   "fixes": [
+    "Check the base case and that each call gets smaller.",
+    "Convert to a loop for deep inputs."
+   ]
+  },
+  {
+   "match": "UnicodeDecodeError",
+   "family": "python",
+   "causes": [
+    "The file isn't in the encoding Python assumed."
+   ],
+   "fixes": [
+    "Open with encoding='utf-8' (or the real encoding).",
+    "Use errors='replace' only if losing characters is acceptable."
+   ]
+  },
+  {
+   "match": "IndentationError|TabError|unexpected indent",
+   "family": "python",
+   "causes": [
+    "Inconsistent indentation (mixed tabs and spaces) or a misplaced block."
+   ],
+   "fixes": [
+    "Use 4 spaces everywhere.",
+    "Let your editor show whitespace."
+   ]
+  },
+  {
+   "match": "SyntaxError",
+   "family": "python",
+   "causes": [
+    "Invalid syntax: often a missing colon, bracket, or quote on this or the previous line."
+   ],
+   "fixes": [
+    "Look at the line above the reported one too.",
+    "Check matching brackets and quotes."
+   ]
+  },
+  {
+   "match": "NameError|UnboundLocalError",
+   "family": "python",
+   "causes": [
+    "The name isn't defined yet (typo, wrong scope, or used before assignment)."
+   ],
+   "fixes": [
+    "Check spelling and where it is first assigned.",
+    "For UnboundLocalError, avoid assigning to a global inside a function without `global`."
+   ]
+  },
+  {
+   "match": "JSONDecodeError",
+   "family": "python",
+   "causes": [
+    "The text isn't valid JSON (empty response, HTML error page, single quotes, trailing comma)."
+   ],
+   "fixes": [
+    "Print the raw text first.",
+    "Check the HTTP status code before parsing."
+   ]
+  },
+  {
+   "match": "ConnectionError|ConnectionRefused|ECONNREFUSED|ReadTimeout|ConnectTimeout",
+   "family": "network",
+   "causes": [
+    "The server isn't running, the port or URL is wrong, or a firewall blocks it.",
+    "The request timed out."
+   ],
+   "fixes": [
+    "Check the service is up and the host/port are right.",
+    "Add timeouts and retries with backoff."
+   ]
+  },
+  {
+   "match": "EADDRINUSE|Address already in use",
+   "family": "network",
+   "causes": [
+    "Another process is already listening on that port."
+   ],
+   "fixes": [
+    "Stop the other process or choose another port."
+   ]
+  },
+  {
+   "match": "MemoryError|OutOfMemoryError|heap space",
+   "family": "memory",
+   "causes": [
+    "The program tried to hold more data than available memory."
+   ],
+   "fixes": [
+    "Process data in chunks or streams.",
+    "Free references to large objects; check for leaks."
+   ]
+  },
+  {
+   "match": "Cannot read propert(y|ies) of (undefined|null)",
+   "family": "javascript",
+   "causes": [
+    "You accessed a property on a value that is undefined or null (data not loaded yet or wrong path)."
+   ],
+   "fixes": [
+    "Log the object before the access.",
+    "Use optional chaining (a?.b) and check async data has arrived."
+   ]
+  },
+  {
+   "match": "ReferenceError.*is not defined",
+   "family": "javascript",
+   "causes": [
+    "The variable isn't declared in this scope (typo, missing import, or used before definition)."
+   ],
+   "fixes": [
+    "Check spelling and imports.",
+    "Declare it with const/let in the right scope."
+   ]
+  },
+  {
+   "match": "is not a function",
+   "family": "javascript",
+   "causes": [
+    "You called something that isn't a function (wrong export/import, or undefined)."
+   ],
+   "fixes": [
+    "Check how it is exported and imported.",
+    "Log typeof the value."
+   ]
+  },
+  {
+   "match": "Unexpected token|SyntaxError",
+   "family": "javascript",
+   "causes": [
+    "Invalid syntax or the response isn't JSON (often an HTML error page)."
+   ],
+   "fixes": [
+    "Check brackets/commas.",
+    "Log the raw response before JSON.parse."
+   ]
+  },
+  {
+   "match": "NullPointerException",
+   "family": "java",
+   "causes": [
+    "A reference was null when a method or field was used."
+   ],
+   "fixes": [
+    "Find which variable on the failing line can be null.",
+    "Initialise it, or check for null / use Optional."
+   ]
+  },
+  {
+   "match": "ArrayIndexOutOfBounds|IndexOutOfBounds",
+   "family": "java",
+   "causes": [
+    "An index was outside the array or list size."
+   ],
+   "fixes": [
+    "Check length/size before indexing; valid indexes are 0..n-1."
+   ]
+  },
+  {
+   "match": "ClassNotFoundException|NoClassDefFoundError",
+   "family": "java",
+   "causes": [
+    "A class isn't on the classpath at runtime (missing dependency or wrong version)."
+   ],
+   "fixes": [
+    "Check build dependencies and the runtime classpath."
+   ]
+  },
+  {
+   "match": "StackOverflowError",
+   "family": "java",
+   "causes": [
+    "Runaway recursion."
+   ],
+   "fixes": [
+    "Check the base case; convert deep recursion to iteration."
+   ]
+  },
+  {
+   "match": "NumberFormatException",
+   "family": "java",
+   "causes": [
+    "Text couldn't be parsed as a number."
+   ],
+   "fixes": [
+    "Trim and validate the text before parsing."
+   ]
+  },
+  {
+   "match": "ConcurrentModificationException",
+   "family": "java",
+   "causes": [
+    "A collection was modified while being iterated."
+   ],
+   "fixes": [
+    "Use an Iterator's remove, or iterate over a copy."
+   ]
+  },
+  {
+   "match": "Segmentation fault|SIGSEGV",
+   "family": "c",
+   "causes": [
+    "Invalid memory access: null or dangling pointer, buffer overflow, or use after free."
+   ],
+   "fixes": [
+    "Compile with -g -fsanitize=address and run again.",
+    "Check every pointer is valid and buffers are large enough."
+   ]
+  }
+ ]
+}

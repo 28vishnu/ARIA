@@ -6,10 +6,7 @@ try:
     from motor.motor_asyncio import AsyncIOMotorClient
 except ImportError:  # Allows import-time tooling/tests without optional runtime deps.
     AsyncIOMotorClient = None
-try:
-    import chromadb
-except ImportError:  # Import-time tooling may run without vector-store extras.
-    chromadb = None
+chromadb = None  # imported lazily, only when JARVIS_ENABLE_VECTOR=1 (saves ~50 MB RAM)
 
 from core.configuration import load_config
 from core.dependency_injection import ServiceRegistry
@@ -208,6 +205,20 @@ async def bootstrap_application() -> ServiceRegistry:
     document_repository = None
     db_inst = None
 
+    # One local SQLite store (WAL) always exists: conversations, durable Telegram
+    # dedup, audit log. It is independent of whether Mongo is enabled.
+    sqlite_store = None
+    try:
+        from storage.sqlite_store import SqliteStore
+
+        sqlite_store = SqliteStore(config.db_path)
+        registry.register("sqlite_store", sqlite_store)
+        from core import llm_gate
+
+        llm_gate.USAGE.set_store(sqlite_store)  # daily LLM budget survives restarts within the day
+    except Exception:
+        logger.exception("[BOOT] Local SQLite store unavailable; durable dedup/conversation history disabled.")
+
     if config.mongodb_uri:
 
         if AsyncIOMotorClient is None:
@@ -221,6 +232,12 @@ async def bootstrap_application() -> ServiceRegistry:
         )
 
         db_inst = mongo_client["aria_db"]
+        try:
+            from brain.memory.user_memory import UserMemory
+
+            registry.register("user_memory", UserMemory(db_inst))     # external MongoDB: survives restarts
+        except Exception:
+            logger.exception("[BOOT] UserMemory on MongoDB failed to register")
 
         memory_engine = MemoryEngine(
             db_inst
@@ -252,8 +269,33 @@ async def bootstrap_application() -> ServiceRegistry:
     else:
 
         logger.warning(
-            "[BOOT TEST] MongoDB disabled because MONGODB_URI is empty"
+            "[BOOT TEST] MongoDB disabled (MONGODB_URI empty or JARVIS_USE_MONGO=0); "
+            "using local SQLite at %s", config.db_path
         )
+
+        # Local-first default: the same MemoryEngine/DocumentRepository interface,
+        # backed by SQLite through a Mongo-compatible document API (storage/sqlite_store.py).
+        # Other Mongo-only consumers keep receiving db_inst=None and stay disabled.
+        try:
+            if sqlite_store is None:
+                raise RuntimeError("SQLite store unavailable")
+            from storage.sqlite_store import SqliteDatabase
+
+            sqlite_db = SqliteDatabase(sqlite_store)
+            memory_engine = MemoryEngine(sqlite_db)
+            document_repository = DocumentRepository(sqlite_db)
+            registry.register("memory_engine", memory_engine)
+            registry.register("document_repository", document_repository)
+            from brain.memory.user_memory import UserMemory
+
+            registry.register("user_memory", UserMemory(sqlite_db))   # local SQLite (ephemeral on free tier)
+            logger.info("[BOOT] Local SQLite storage ready | schema=%s", sqlite_store.schema_version())
+        except Exception:
+            logger.exception(
+                "[BOOT] Local SQLite storage failed to start; memory features are disabled."
+            )
+            memory_engine = None
+            document_repository = None
 
     # ---------------------------------------------------------
     # Memory Conversation Manager
@@ -291,17 +333,35 @@ async def bootstrap_application() -> ServiceRegistry:
         "[BOOT TEST] 4 - Starting ChromaDB"
     )
 
-    chroma_client = chromadb.PersistentClient(
-        path=config.vector_persist_path
-    )
+    vector_store = None
+    knowledge_vector_store = None
+    if config.enable_vector:
+        try:
+            import chromadb as _chromadb
 
-    vector_store = chroma_client.get_or_create_collection(
-        name=LEGACY_VECTOR_COLLECTION
-    )
+            chroma_client = _chromadb.PersistentClient(
+                path=config.vector_persist_path
+            )
+            vector_store = chroma_client.get_or_create_collection(
+                name=LEGACY_VECTOR_COLLECTION
+            )
+            knowledge_vector_store = chroma_client.get_or_create_collection(
+                name=KNOWLEDGE_VECTOR_COLLECTION
+            )
+        except Exception:
+            logger.exception(
+                "[BOOT] ChromaDB requested but unavailable; vector search is disabled."
+            )
+            vector_store = knowledge_vector_store = None
+    if vector_store is None:
+        from core.null_vector import NullVectorCollection
 
-    knowledge_vector_store = chroma_client.get_or_create_collection(
-        name=KNOWLEDGE_VECTOR_COLLECTION
-    )
+        logger.warning(
+            "[BOOT] Vector search disabled (set JARVIS_ENABLE_VECTOR=1 and install chromadb "
+            "to enable); retrieval uses the SQLite FTS5 knowledge engine."
+        )
+        vector_store = NullVectorCollection(LEGACY_VECTOR_COLLECTION)
+        knowledge_vector_store = NullVectorCollection(KNOWLEDGE_VECTOR_COLLECTION)
 
     registry.register(
         "vector_db",

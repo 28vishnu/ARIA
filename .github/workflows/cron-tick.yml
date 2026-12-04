@@ -1,0 +1,18 @@
+# OPTIONAL external scheduler for the Render free tier (the service sleeps, so something must wake it).
+# Add repository secrets JARVIS_URL (https://<service>.onrender.com) and JARVIS_CRON_SECRET (same value as the
+# service's JARVIS_CRON_SECRET). GitHub cron is best-effort and runs at most every 5 minutes; cron-job.org or
+# UptimeRobot are alternatives. Check Render's and GitHub's current terms before relying on a keep-alive pinger.
+name: jarvis-cron-tick
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.JARVIS_URL != '' }}
+    steps:
+      - name: Wake JARVIS and run due work
+        run: |
+          curl -fsS -m 90 --retry 3 --retry-delay 20 -X POST "${{ secrets.JARVIS_URL }}/internal/cron/tick" \
+            -H "X-Cron-Secret: ${{ secrets.JARVIS_CRON_SECRET }}" -o /dev/null

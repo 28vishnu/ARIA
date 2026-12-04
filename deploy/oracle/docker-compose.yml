@@ -1,0 +1,39 @@
+# JARVIS on an Oracle Cloud Always Free VM (works on arm64 Ampere A1 and amd64 micro). Run from the repository root:
+#   docker compose -f deploy/oracle/docker-compose.yml --env-file deploy/oracle/.env up -d --build
+services:
+  jarvis:
+    build: { context: ../.., dockerfile: Dockerfile }
+    restart: unless-stopped
+    environment:
+      JARVIS_PLATFORM: oracle
+      JARVIS_DATA_DIR: /data
+      JARVIS_DB_PATH: /data/jarvis.db
+      JARVIS_WORKSPACE_DIR: /data/workspaces
+      JARVIS_PUBLIC_URL: ${JARVIS_PUBLIC_URL:-}
+      JARVIS_TELEGRAM_MODE: ${JARVIS_TELEGRAM_MODE:-webhook}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
+      ALLOWED_TELEGRAM_USER_ID: ${ALLOWED_TELEGRAM_USER_ID:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      JARVIS_CRON_SECRET: ${JARVIS_CRON_SECRET:-}
+      JARVIS_TIMEZONE: ${JARVIS_TIMEZONE:-UTC}
+      MONGODB_URI: ${MONGODB_URI:-}
+      JARVIS_MEMORY_KEY: ${JARVIS_MEMORY_KEY:-}
+      JARVIS_TOKEN_KEY: ${JARVIS_TOKEN_KEY:-}
+      ARIA_STRICT_NO_LLM: ${ARIA_STRICT_NO_LLM:-1}
+      JARVIS_ENABLE_WEB: ${JARVIS_ENABLE_WEB:-0}
+      PORT: "10000"
+    volumes:
+      - ../../persist:/data          # persistent: SQLite, memory, reminders, workspaces survive restarts
+    expose: ["10000"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [jarvis]
+    ports: ["80:80", "443:443"]
+    environment:
+      JARVIS_DOMAIN: ${JARVIS_DOMAIN:?set JARVIS_DOMAIN in deploy/oracle/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data: {}

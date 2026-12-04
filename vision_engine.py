@@ -9,9 +9,12 @@ from google.genai import types
 class VisionEngine:
     def __init__(self, api_key: str = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+        from core import llm_gate
+
+        # External AI is OFF by default (ARIA_STRICT_NO_LLM=1): no client is even created.
         self.client = (
             genai.Client(api_key=self.api_key)
-            if self.api_key
+            if self.api_key and not llm_gate.strict()
             else None
         )
 
@@ -134,8 +137,8 @@ class VisionEngine:
                 "success": False,
                 "text": "",
                 "description": (
-                    "Vision subsystem offline — "
-                    "API key unconfigured."
+                    "Vision is not enabled: external AI is off by default. "
+                    "Set ARIA_STRICT_NO_LLM=0 and GEMINI_API_KEY to enable it."
                 ),
                 "entities": [],
                 "metadata": {},
@@ -213,6 +216,10 @@ Return ONLY a valid JSON object using exactly these keys:
 """
 
         try:
+            from core import llm_gate
+
+            if not llm_gate.try_consume("vision"):
+                raise RuntimeError("external AI budget exhausted")
             response = self.client.models.generate_content(
                 model="gemini-2.0-flash",
                 contents=[

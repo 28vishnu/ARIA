@@ -223,6 +223,14 @@ def _is_sensitive_memory(memory: Any) -> bool:
     return False
 
 
+def _legacy_auto_memory_enabled() -> bool:
+    """Legacy silent fact extraction is OFF by default: user memory is explicit or approved (UserMemory)."""
+    import os
+
+    return os.getenv("JARVIS_LEGACY_AUTO_MEMORY", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
+
 class MemoryEngine:
 
     def __init__(
@@ -2308,6 +2316,9 @@ class MemoryEngine:
         user_text: str
     ):
 
+        if not _legacy_auto_memory_enabled():
+            return
+
         if self.memory_col is None:
             return
 
@@ -2346,6 +2357,12 @@ class MemoryEngine:
         self,
         user_text: str
     ) -> dict:
+
+        if not _legacy_auto_memory_enabled():
+            return {
+                "success": False,
+                "action": "auto_memory_disabled"
+            }
 
         if self.memory_col is None:
             return {

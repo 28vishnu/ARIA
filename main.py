@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from core.configuration import APP_NAME, APP_FULL_NAME
+from core.configuration import APP_NAME, APP_FULL_NAME, load_config
 from core.logging_config import setup_logging
 from core.route_handlers import GreetingHandler
 from core.dependency_injection import RequestContext
@@ -277,8 +277,66 @@ TELEGRAM_UPDATE_DEDUPE_TTL_SECONDS = max(
 )
 
 _telegram_update_cache = {}
+# Durable (SQLite/external) dedup store, set at startup; None = in-memory dedup only.
+_durable_store = None
+_refusal_last_sent: dict = {}
+NON_OWNER_REFUSAL_INTERVAL_SECONDS = 600.0
+_refusal_tasks: set = set()
 
 _telegram_update_lock = asyncio.Lock()
+
+
+async def _process_callback(app, update: dict) -> None:
+    """Approval button press: resolve, answer the callback, then resume whatever was waiting."""
+    try:
+        from core.approvals import ApprovalGate, handle_callback
+
+        registry = app.state.registry
+        store = registry.get("sqlite_store")
+        token = load_config().telegram_token
+        client = registry.get("http_client")
+
+        from brain.telegram.delivery import send_text
+        from core.builtin_tools import register_builtin
+        from core.tasks import TaskRunner
+
+        register_builtin()
+        outbox: list[tuple[str, str]] = []
+
+        async def on_decision(res):
+            text = await TaskRunner(store).on_approval(res)
+            if text:
+                outbox.append((res.approval["chat_id"], text))
+
+        await handle_callback(client, token, update, ApprovalGate(store), on_decision)
+        for chat, text in outbox:
+            await send_text(client, token, chat, text)
+    except Exception:
+        logger.exception("[Approvals] callback processing failed")
+
+
+async def _send_non_owner_refusal(app, chat_id) -> None:
+    """One polite refusal per chat per interval; never raises, never blocks the webhook."""
+    try:
+        now = asyncio.get_running_loop().time()
+        last = _refusal_last_sent.get(str(chat_id))
+        if last is not None and now - last < NON_OWNER_REFUSAL_INTERVAL_SECONDS:
+            return
+        if len(_refusal_last_sent) > 1000:
+            _refusal_last_sent.clear()
+        registry = getattr(app.state, "registry", None)
+        token = load_config().telegram_token
+        if registry is None or not token or not registry.has("http_client"):
+            return
+        _refusal_last_sent[str(chat_id)] = now
+        await registry.get("http_client").post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id,
+                  "text": "Sorry, I'm a private assistant and can only talk to my owner."},
+            timeout=10.0,
+        )
+    except Exception:
+        logger.exception("[Security] Could not send non-owner refusal")
 
 
 async def claim_telegram_update(
@@ -357,6 +415,16 @@ async def claim_telegram_update(
         # First delivery.
         # -----------------------------------------------------
 
+        # Durable dedup survives restarts (Telegram redelivers after a cold start).
+        if _durable_store is not None:
+            try:
+                if not _durable_store.claim_update(update_key):
+                    logger.warning(
+                        "[Telegram] Duplicate update ignored (durable) | update_id=%s", update_key)
+                    _telegram_update_cache[update_key] = now
+                    return False
+            except Exception:
+                logger.exception("[Telegram] Durable dedup failed; using in-memory dedup only")
         _telegram_update_cache[
             update_key
         ] = now
@@ -390,7 +458,27 @@ async def lifespan(
 
     registry = await bootstrap_application()
 
+    from core.telegram_setup import apply_owner_alias
+
+    apply_owner_alias()
     app.state.registry = registry
+    global _durable_store
+    _durable_store = registry.get("sqlite_store") if registry.has("sqlite_store") else None
+
+    # Telegram webhook auto-registration (Render) or long polling (local); never blocks startup.
+    from core import telegram_setup
+
+    app.state.telegram_status = {"state": "disabled", "reason": "not started"}
+    _cfg = load_config()
+    _client = registry.get("http_client") if registry.has("http_client") else None
+    if _client is not None:
+        if _cfg.telegram_mode == "polling":
+            _local = f"http://127.0.0.1:{os.getenv('PORT', '8000')}"
+            app.state.telegram_task = asyncio.create_task(
+                telegram_setup.polling_loop(_client, app.state.telegram_status, _local))
+        else:
+            app.state.telegram_task = asyncio.create_task(
+                telegram_setup.register_webhook(_client, app.state.telegram_status))
 
     app.state.bg_manager = background_manager
 
@@ -432,6 +520,14 @@ async def lifespan(
     )
 
     yield
+
+    _tg_task = getattr(app.state, "telegram_task", None)
+    if _tg_task is not None and not _tg_task.done():
+        _tg_task.cancel()
+        try:
+            await _tg_task
+        except (asyncio.CancelledError, Exception):
+            pass
 
     logger.info(
         "[Lifespan] Shutting down resources..."
@@ -654,6 +750,9 @@ async def enforce_private_app_access(request: Request, call_next):
     # require a signed owner session whose version still matches persistent Mongo state.
     public_paths = {
         "/", "/health", "/ready", "/app/login", "/telegram-webhook",
+        # Self-authenticating endpoints: the cron tick checks X-Cron-Secret itself (constant-time) and the OAuth
+        # redirect is protected by its single-use state; neither can carry the app's bearer token.
+        "/internal/cron/tick",
         # OAuth callbacks validate one-time state internally; the connect/status
         # endpoints remain protected by the owner-session middleware.
         "/gmail/oauth/callback", "/calendar/oauth/callback",
@@ -661,7 +760,7 @@ async def enforce_private_app_access(request: Request, call_next):
         # GitHub webhook authenticates every request with its HMAC signature.
         "/github-webhook",
     }
-    if request.method == "OPTIONS" or request.url.path in public_paths:
+    if request.method == "OPTIONS" or request.url.path in public_paths or request.url.path.startswith(("/oauth/callback/", "/webhooks/")):
         return await call_next(request)
     auth_header = request.headers.get("Authorization", "")
     scheme, _, token = auth_header.partition(" ")
@@ -863,7 +962,59 @@ async def process_task(
         )
 
 
+def _result_text(result: Any) -> str:
+    """Best-effort plain text of a pipeline result, for conversation history."""
+    if isinstance(result, str):
+        return result
+    if isinstance(result, dict):
+        for key in ("response", "text", "answer", "message", "reply"):
+            if isinstance(result.get(key), str):
+                return result[key]
+    return ""
+
+
 async def _process_task_impl(
+    user_text: str,
+    session_id: str,
+    request_id: str,
+    app_state,
+) -> Any:
+    """Local deterministic router first, then the authoritative cognitive core.
+
+    Also persists the turn to the local SQLite ``conversations`` table so context
+    survives restarts and "what did I ask previously" works without any LLM.
+    """
+    from brain.telegram.local_router import LOCAL_ROUTER
+
+    registry = getattr(app_state, "registry", None)
+    store = registry.get("sqlite_store") if registry is not None and registry.has("sqlite_store") else None
+    result: Any = None
+    try:
+        result = await LOCAL_ROUTER.route(user_text, session_id, store, app_state)
+    except Exception:
+        logger.exception("[LocalRouter] failed; continuing with the cognitive core | request_id=%s", request_id)
+    if result is None:
+        result = await _cognitive_process_impl(
+            user_text=user_text,
+            session_id=session_id,
+            request_id=request_id,
+            app_state=app_state,
+        )
+    if store is not None and not user_text.strip().lower().startswith("/clear"):
+        try:
+            from brain.memory.sensitive import classify as _classify
+
+            # Redact before storage: secrets typed in chat never reach the conversation history.
+            _stored_user = ("[message withheld: it contained a secret]"
+                            if _classify(user_text).kind == "secret" else user_text)
+            store.add_message(session_id, "user", _stored_user)
+            store.add_message(session_id, "assistant", _result_text(result))
+        except Exception:
+            logger.exception("[Conversations] could not persist turn | request_id=%s", request_id)
+    return result
+
+
+async def _cognitive_process_impl(
     user_text: str,
     session_id: str,
     request_id: str,
@@ -1705,10 +1856,12 @@ async def telegram_webhook(
     # Optional Telegram webhook secret. When configured, Telegram's
     # X-Telegram-Bot-Api-Secret-Token header must match exactly. When unset,
     # owner-ID validation below remains the primary authorization control.
-    webhook_secret = os.getenv(
-        "TELEGRAM_WEBHOOK_SECRET",
-        "",
-    ).strip()
+    from core.cache_budget import MEMORY_GUARD
+
+    MEMORY_GUARD.check()  # rate-limited; shrinks caches before the 512 MB limit is reached
+    from core.telegram_setup import webhook_secret as _effective_webhook_secret
+
+    webhook_secret = _effective_webhook_secret()
 
     if webhook_secret:
 
@@ -1761,6 +1914,10 @@ async def telegram_webhook(
         "message",
         {}
     )
+    _is_callback = "callback_query" in data and not msg
+    if _is_callback:  # inline-button press (approval gate): chat/user come from the callback
+        _cq = data["callback_query"]
+        msg = {"chat": (_cq.get("message") or {}).get("chat", {}), "from": _cq.get("from", {})}
 
     chat_id = (
         msg.get(
@@ -1822,10 +1979,19 @@ async def telegram_webhook(
             update_id,
         )
 
+        _task = asyncio.create_task(_send_non_owner_refusal(req.app, chat_id))
+        _refusal_tasks.add(_task)
+        _task.add_done_callback(_refusal_tasks.discard)
+
         return {
             "status": "unauthorized"
         }
 
+    if _is_callback:  # owner-only already enforced above; resolve in the background, fast 200
+        _task = asyncio.create_task(_process_callback(req.app, data))
+        _refusal_tasks.add(_task)
+        _task.add_done_callback(_refusal_tasks.discard)
+        return {"status": "accepted", "update_id": update_id}
     logger.info(
         "[Security] Authorized Telegram user | "
         "update_id=%s",
@@ -2512,6 +2678,12 @@ async def process_telegram_update(
         http_client = registry.get(
             "http_client"
         )
+
+        from brain.telegram.delivery import send_typing
+
+        _typing = asyncio.create_task(send_typing(http_client, token, chat_id))
+        _refusal_tasks.add(_typing)
+        _typing.add_done_callback(_refusal_tasks.discard)
 
         # -----------------------------------------------------
         # VOICE / AUDIO → TEXT
@@ -3737,32 +3909,19 @@ async def process_telegram_update(
 
         await safe_delete_status(status)
 
-        telegram_response = None
-        response_parts = split_telegram_text(visible_reply, limit=3600)
-        for part_index, response_part in enumerate(response_parts, start=1):
-            formatted_part = markdown_to_telegram_html(response_part)
-            telegram_response = await http_client.post(
-                f"https://api.telegram.org/bot{token}/sendMessage",
-                json={
-                    "chat_id": chat_id,
-                    "text": formatted_part,
-                    "parse_mode": "HTML",
-                },
-            )
-            if not telegram_response.is_success:
-                logger.error(
-                    "[Telegram] Failed to send response part %d/%d (HTTP %s).",
-                    part_index,
-                    len(response_parts),
-                    getattr(telegram_response, "status_code", "unknown"),
-                )
-                break
+        from brain.telegram.delivery import send_text
+
+        delivery = await send_text(
+            http_client, token, chat_id, visible_reply,
+            formatter=markdown_to_telegram_html, limit=3600,
+        )
+        telegram_response = delivery.last_response
 
         # -----------------------------------------------------
         # SAVE COMPLETED CONVERSATION TURN
         # -----------------------------------------------------
 
-        if telegram_response.is_success:
+        if telegram_response is not None and telegram_response.is_success:
 
             state_manager = (
                 registry.get(
@@ -3872,6 +4031,93 @@ async def process_telegram_update(
 # HEALTH
 # =========================================================
 
+
+@app.get("/oauth/callback/{provider}")
+async def oauth_callback(provider: str, req: Request, code: str = "", state: str = "", error: str = ""):
+    """OAuth redirect target (Render URL). Generic pages only: never echoes codes, tokens or provider errors."""
+    from fastapi.responses import HTMLResponse
+
+    def page(msg: str, status: int = 200):
+        return HTMLResponse(f"<html><body style='font-family:sans-serif;margin:3em'><h3>JARVIS</h3><p>{msg}</p></body></html>", status)
+
+    from core.oauth import PROVIDERS, OAuthError, OAuthManager
+    if provider not in PROVIDERS or error or not code or not state:
+        return page("The sign-in was cancelled or the link is invalid. You can close this tab and send /connect again.", 400)
+    try:
+        registry = req.app.state.registry
+        mem = registry.get("user_memory")
+        mgr = OAuthManager(mem.db, registry.get("http_client"))
+        chat_id = await mgr.complete(provider, code, state)
+    except OAuthError as exc:
+        return page(str(exc), 400)
+    except Exception:
+        logger.exception("[OAuth] callback failed")
+        return page("Something went wrong. Please try /connect again.", 500)
+    try:  # tell the owner on Telegram
+        from brain.telegram.delivery import send_text
+
+        await send_text(registry.get("http_client"), load_config().telegram_token, chat_id,
+                        f"{provider.title()} is connected (read-only). Send /connections to see the details, /disconnect {provider} to revoke.")
+    except Exception:
+        logger.exception("[OAuth] could not notify owner")
+    return page(f"{provider.title()} is connected. You can close this tab and return to Telegram.")
+
+
+@app.post("/internal/cron/tick")
+async def cron_tick(req: Request):
+    """Called by an external scheduler to wake the service and run due work. Secret header, constant-time compare."""
+    import hmac as _hmac
+
+    secret = os.getenv("JARVIS_CRON_SECRET", "").strip()
+    if not secret:
+        return JSONResponse(status_code=503, content={"status": "disabled", "reason": "JARVIS_CRON_SECRET is not set"})
+    if not _hmac.compare_digest(req.headers.get("X-Cron-Secret", "").encode(), secret.encode()):
+        logger.warning("[Cron] rejected tick with a bad secret")
+        return JSONResponse(status_code=401, content={"status": "unauthorized"})
+    try:
+        from core.scheduler import Scheduler, run_tick
+        from brain.telegram.delivery import send_text
+
+        registry = req.app.state.registry
+        store, mem, client = registry.get("sqlite_store"), registry.get("user_memory"), registry.get("http_client")
+        token = load_config().telegram_token
+
+        async def send(chat: str, text: str) -> bool:
+            if not token:
+                return False
+            return (await send_text(client, token, chat, text)).ok
+
+        from core.proactive import jobs_for
+        report = await run_tick(Scheduler(mem.db), send, store, jobs_for(mem.db, client, store, send))
+        return {"status": "ok", **report}
+    except Exception:
+        logger.exception("[Cron] tick failed")
+        return JSONResponse(status_code=500, content={"status": "error"})
+
+@app.post("/webhooks/{name}")
+async def inbound_webhook(name: str, req: Request):
+    """Signed inbound webhook: HMAC-SHA256 over '<timestamp>.<body>', 5-minute window, single-use signature. The payload is data:
+    it can only produce a notification to the owner; it cannot trigger tools or change policy."""
+    body = (await req.body())[:20_000]
+    registry = req.app.state.registry
+    mem = registry.get("user_memory")
+    from core.tool_adapters import verify_webhook, wrap_untrusted
+
+    ok, why = await verify_webhook(name, {k.lower(): v for k, v in req.headers.items()}, body, mem.db["tick_claims"])
+    if not ok:
+        logger.warning("[Webhook] rejected %s: %s", name[:20], why)
+        return JSONResponse(status_code=401, content={"status": "rejected", "reason": why})
+    owner = os.getenv("ALLOWED_TELEGRAM_USER_ID", "").strip()
+    token = load_config().telegram_token
+    if owner and token:
+        from brain.telegram.delivery import send_text
+
+        wrapped = wrap_untrusted(f"webhook:{name}", body.decode("utf-8", "ignore"))
+        note = " (contains text that looks like instructions; treated as data)" if wrapped["injection_suspected"] else ""
+        await send_text(registry.get("http_client"), token, owner, f"Webhook {name}{note}:\n{wrapped['content'][:600]}")
+    return {"status": "accepted"}
+
+
 @app.get("/health")
 async def health():
     """Liveness probe: confirms the HTTP process can answer requests.
@@ -3884,6 +4130,40 @@ async def health():
         "live": True,
         "version": "12.0.0",
     }
+
+
+def _component_report(app, registry) -> dict:
+    """Honest per-component status: ok / disabled: reason / failed: reason."""
+    cfg = load_config()
+    from brain.telegram.local_router import _pack
+
+    def has(name: str) -> bool:
+        return registry.has(name)
+
+    pack = _pack(cfg)
+    tg = getattr(app.state, "telegram_status", {}) or {}
+    tg_state = tg.get("state", "disabled")
+    comp = {
+        "sqlite_store": "ok" if has("sqlite_store") and registry.get("sqlite_store").check()
+        else "failed: local database unavailable",
+        "memory_engine": "ok" if has("memory_engine") else "failed: not registered",
+        "mongodb": "ok" if (cfg.use_mongo and has("mongo_client")) else
+        ("disabled: not configured (using local SQLite)" if not cfg.use_mongo else "failed: configured but not connected"),
+        "knowledge_pack": "ok" if pack.available else f"disabled: {pack.error or 'not installed'}",
+        "vector_search": "ok" if cfg.enable_vector else "disabled: JARVIS_ENABLE_VECTOR=0 (SQLite FTS5 is used)",
+        "external_llm": __import__("core.llm_gate", fromlist=["x"]).status_line().replace(
+            "disabled (", "disabled: ").rstrip(")"),
+        "web_lookups": "ok" if cfg.enable_web else "disabled: JARVIS_ENABLE_WEB=0",
+        "telegram": ("ok: " + tg_state) if tg_state in ("registered", "polling") else
+        (f"{'failed' if tg_state == 'failed' else 'disabled'}: {tg.get('reason', '')}"),
+    }
+    if not cfg.use_mongo:
+        from core.platform_cfg import persistent_disk
+
+        comp["memory_persistence"] = ("ok: local SQLite on a persistent disk" if persistent_disk()
+                                      else "disabled: local SQLite only; erased when a free-tier service restarts")
+    comp["platform"] = f"{cfg.platform} (profile {cfg.profile})"
+    return comp
 
 
 @app.get("/ready")
@@ -3929,6 +4209,7 @@ async def readiness(req: Request):
                 "http_client",
             )
         }
+        result["components"] = _component_report(req.app, registry)
         result["plugins_loaded"] = (
             list(registry.get("plugin_manager").plugins.keys())
             if registry.has("plugin_manager")
@@ -4073,6 +4354,32 @@ class ChatResponse(BaseModel):
     success: bool
 
     reply: str
+
+
+@app.post("/app/command")
+async def app_command(request: Request):
+    """Android/web parity: send any JARVIS message or /command (the same router as Telegram) and get the reply as text.
+    Requires the owner's app token (auth middleware); reply is plain text, long replies are returned whole."""
+    try:
+        body = await request.json()
+        text = str(body.get("text", "")).strip()[:4000]
+    except Exception:
+        return JSONResponse(status_code=400, content={"success": False, "detail": "Send JSON like {\"text\": \"/help\"}."})
+    if not text:
+        return JSONResponse(status_code=400, content={"success": False, "detail": "Empty message."})
+    owner = os.getenv("ALLOWED_TELEGRAM_USER_ID", "").strip() or "app-owner"
+    try:
+        result = await _process_task_impl(text, f"app:{owner}", "app-" + secrets_token(), request.app.state)
+        return {"success": True, "reply": _result_text(result) or "I have no answer for that yet."}
+    except Exception:
+        logger.exception("[App] /app/command failed")
+        return JSONResponse(status_code=500, content={"success": False, "detail": "Something went wrong. Please try again."})
+
+
+def secrets_token() -> str:
+    import secrets as _s
+
+    return _s.token_hex(4)
 
 
 @app.get("/app/notifications")
