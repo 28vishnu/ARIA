@@ -6,6 +6,7 @@ crawl the whole Drive in the background.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import hashlib
 import json
 import logging
@@ -32,7 +33,7 @@ MAX_DOC_CHARS = 12000
 
 
 def _db_path() -> str:
-    return os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+    return str(_paths.alerts_db())
 
 
 def _fernet() -> Fernet:

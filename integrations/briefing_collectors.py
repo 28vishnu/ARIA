@@ -6,6 +6,7 @@ webhooks must already have ingested events for them to appear here.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import os
 import sqlite3
 import time
@@ -27,7 +28,7 @@ def create_alert_collector(source: str, db_path: str | None = None, *, lookback_
     normalized_source = str(source).strip().lower()
     if normalized_source not in _SOURCE_ALIASES:
         raise ValueError(f"Unsupported briefing source: {source}")
-    path = db_path or os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+    path = db_path or str(_paths.alerts_db())
     lookback_seconds = max(1, min(int(lookback_hours), 168)) * 3600
     max_rows = max(1, min(int(limit), 100))
     aliases = _SOURCE_ALIASES[normalized_source]

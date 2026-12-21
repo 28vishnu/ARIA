@@ -6,6 +6,7 @@ external account or execute user actions.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import asyncio
 import hashlib
 import json
@@ -36,7 +37,7 @@ class AlertManager:
     """SQLite-backed alert queue with idempotency and digest support."""
 
     def __init__(self, db_path: str | None = None, notifier: Notifier | None = None):
-        configured = db_path or os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+        configured = db_path or str(_paths.alerts_db())
         self.db_path = configured
         self.notifier = notifier
         self._lock = asyncio.Lock()

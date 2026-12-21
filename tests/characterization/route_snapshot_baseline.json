@@ -1,0 +1,387 @@
+[
+  {
+    "method": "GET",
+    "path": "/",
+    "auth": "public"
+  },
+  {
+    "method": "POST",
+    "path": "/ai/providers/nvidia/chat",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/ai/providers/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/alerts/test",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/app/change-password",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/app/command",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/app/devices/revoke",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/app/login",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/app/notifications",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/app/token/rotate",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/automation/execute",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/automation/runs",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/calendar/connect",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/calendar/oauth/callback",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/calendar/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/chat",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/drive/connect",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/drive/file/{file_id}/text",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/drive/oauth/callback",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/drive/search",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/drive/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/events",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/events/ingest",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/events/insights",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/events/monitors",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/events/monitors",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "DELETE",
+    "path": "/events/monitors/{mid}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "PATCH",
+    "path": "/events/monitors/{mid}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/events/process",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/events/rules",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/events/rules",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "DELETE",
+    "path": "/events/rules/{rid}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "PATCH",
+    "path": "/events/rules/{rid}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "PUT",
+    "path": "/events/settings",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/events/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/github-webhook",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/github/account/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/github/repositories",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/github/repositories",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/github/repositories/{owner}/{repo}/workflow-runs",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/gmail/connect",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/gmail/oauth/callback",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/gmail/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/integrations/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/internal/cron/tick",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/jarvis/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/knowledge/status",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/memory/consolidate",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/memory/summarize",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/memory/typed",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/memory/typed",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/memory/typed/export",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "DELETE",
+    "path": "/memory/typed/{memory_id}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/memory/typed/{memory_id}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "PUT",
+    "path": "/memory/typed/{memory_id}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/oauth/callback/{provider}",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/ready",
+    "auth": "public"
+  },
+  {
+    "method": "POST",
+    "path": "/research/query",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/research/verify",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/telegram-webhook",
+    "auth": "public"
+  },
+  {
+    "method": "POST",
+    "path": "/upload",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/webhooks/{name}",
+    "auth": "public"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/notes",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/notes",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/overview",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/projects",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/projects",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/research-reports",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/research-reports",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/tasks",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/tasks",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "PATCH",
+    "path": "/workspace/tasks/{task_id}",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/workflow-runs",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "GET",
+    "path": "/workspace/workflows",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/workflows",
+    "auth": "owner_protected"
+  },
+  {
+    "method": "POST",
+    "path": "/workspace/workflows/{workflow_id}/run",
+    "auth": "owner_protected"
+  }
+]

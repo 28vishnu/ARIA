@@ -19,6 +19,7 @@ resumable, and never triggered automatically by an idle job.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import argparse
 import asyncio
 import bz2
@@ -44,7 +45,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Any, Iterable
 
 LOG = logging.getLogger("aria.knowledge_hub")
-DEFAULT_DB = os.environ.get("ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3")
+DEFAULT_DB = str(_paths.open_knowledge_db())
 USER_AGENT = os.environ.get("ARIA_KNOWLEDGE_USER_AGENT", "ARIA-KnowledgeBot/1.0 (local-first educational assistant)")
 DEFAULT_MAX_DOWNLOAD_GB = float(os.environ.get("ARIA_MAX_DUMP_GB", "2"))
 IDLE_SECONDS = max(60, int(os.environ.get("ARIA_KNOWLEDGE_IDLE_SECONDS", "600")))
@@ -99,7 +100,7 @@ def _extract_text(value: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(value or ""))).strip()
 
 def _db_path(db_path: str | None = None) -> Path:
-    return Path(db_path or os.environ.get("ARIA_OPEN_KNOWLEDGE_DB", DEFAULT_DB)).expanduser()
+    return _paths.open_knowledge_db(db_path)
 
 def _raw_connect(db_path: str | None = None) -> sqlite3.Connection:
     path = _db_path(db_path)

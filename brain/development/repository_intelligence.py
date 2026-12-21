@@ -10,6 +10,7 @@ engineering, and reasoning layers can consume.
 It NEVER writes files, commits, pushes, deploys, or mutates repository state.
 """
 
+from core import paths as _paths
 import asyncio
 import inspect
 import logging
@@ -100,7 +101,7 @@ class RepositoryIntelligence:
         self.code_parser = code_parser
         self.dependency_graph = dependency_graph
         self.repository_memory = repository_memory
-        self.repository_root = Path(repository_root or os.getcwd()).resolve()
+        self.repository_root = Path(repository_root or str(_paths.repository_root())).resolve()
         self.max_files = max(100, int(max_files))
         self.max_evidence = max(10, int(max_evidence))
         self.static_analyzer = static_analyzer or RepositoryStaticAnalyzer(

@@ -91,7 +91,10 @@ def test_runtime_requirements_are_lean_and_pinned():
 
 def test_dockerfile_is_lean_single_worker_and_non_root():
     d = (ROOT / "Dockerfile").read_text()
-    assert "FROM python:3.12-slim" in d and "--workers 1" in d and "USER jarvis" in d
+    assert "FROM python:3.12-slim" in d and "--workers 1" in d
+    assert "USER ${APP_UID}:${APP_GID}" in d and "useradd --uid" in d              # explicit non-root UID/GID
+    assert d.index("chown -R jarvis:jarvis /app") < d.index("USER ${APP_UID}")     # ownership fixed BEFORE dropping privileges
+    assert "JARVIS_DATA_DIR=/app/data" in d
     assert "ARIA_STRICT_NO_LLM=1" in d and "JARVIS_ENABLE_VECTOR=0" in d
     assert "fetch_knowledge_pack.py" in d and "requirements.txt" in d
     assert "requirements-optional" not in d and "COPY .env" not in d and "apt-get" not in d

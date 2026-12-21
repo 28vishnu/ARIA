@@ -18,9 +18,20 @@ engineering tasks.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import hashlib
 import inspect
 import logging
 from typing import Any, Dict, List, Mapping, Optional
+
+MEMORY_KINDS = (
+    "preference",
+    "fact",
+    "project",
+    "episodic_summary",
+    "task",
+    "relationship_profile",
+)
 
 logger = logging.getLogger("aria")
 
@@ -40,6 +51,8 @@ class JarvisMemorySystem:
         experience_engine=None,
         knowledge_database=None,
         knowledge_graph=None,
+        typed_store=None,
+        typed_store_path=None,
     ) -> None:
         self.working_memory = working_memory
         self.memory_engine = memory_engine
@@ -58,6 +71,8 @@ class JarvisMemorySystem:
             "graph_writes": 0,
             "errors": 0,
         }
+        self._typed_store = typed_store
+        self._typed_store_path = typed_store_path
 
     # ------------------------------------------------------------------
     # Health / status
@@ -824,7 +839,213 @@ class JarvisMemorySystem:
             return await value
         return value
 
+    # ------------------------------------------------------------------
+    # Phase 5 canonical typed memory: durable store, provenance, consolidation, owner ops
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _content_hash(kind: str, content: str) -> str:
+        from brain.memory.typed_store import content_hash
+
+        return content_hash(kind, content)
+
+    @property
+    def typed_store(self):
+        """Lazily-created durable SQLite store (additive; never touches existing databases)."""
+        if self._typed_store is None:
+            from brain.memory.typed_store import TypedMemoryStore
+
+            self._typed_store = TypedMemoryStore(self._typed_store_path)
+        return self._typed_store
+
+    def _memory_collection(self) -> Any:
+        for owner in (self.memory_engine, self.memory_router):
+            col = getattr(owner, "memory_col", None) if owner is not None else None
+            if col is not None:
+                return col
+        return None
+
+    async def _mirror_to_collection(self, record: Mapping[str, Any]) -> None:
+        """Best-effort mirror into the existing Mongo memory collection when one is configured."""
+        col = self._memory_collection()
+        if col is None:
+            return
+        try:
+            doc = {k: v for k, v in dict(record).items() if k != "created_new"}
+            await col.update_one({"_id": doc["id"]}, {"$set": doc}, upsert=True)
+        except Exception:
+            logger.debug("[JarvisMemory] typed mirror write failed", exc_info=True)
+
+    async def remember_typed(
+        self,
+        kind: str,
+        content: str,
+        *,
+        source: str = "user",
+        confidence: float = 0.85,
+        ttl_seconds: int | None = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Store a typed memory (preference, fact, project, episodic_summary, task, relationship_profile).
+
+        Idempotent: the same (kind, normalized content) reinforces the existing record instead of duplicating it.
+        """
+        norm_kind = str(kind or "").strip().lower()
+        if norm_kind not in MEMORY_KINDS:
+            raise ValueError(f"Unsupported memory kind: {kind!r}. Must be one of {MEMORY_KINDS}")
+        text = str(content or "").strip()
+        if not text:
+            return {"success": False, "reason": "empty_content"}
+        try:
+            from brain.memory.sensitive import classify
+
+            verdict = classify(text)
+            if getattr(verdict, "kind", "ok") == "secret":
+                return {"success": False, "reason": "blocked_secret"}
+        except Exception:
+            logger.debug("[JarvisMemory] sensitivity classifier unavailable", exc_info=True)
+        rec = self.typed_store.upsert(
+            norm_kind, text, source=str(source or "user"),
+            confidence=max(0.0, min(1.0, float(confidence))),
+            ttl_seconds=ttl_seconds, metadata=dict(metadata or {}),
+        )
+        self._statistics["stores"] += 1
+        await self._mirror_to_collection(rec)
+        return {"success": True, **rec}
+
+    async def recall_with_provenance(
+        self,
+        query: str,
+        *,
+        kind: Optional[str] = None,
+        limit: int = 8,
+        context_terms: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Contextual hybrid retrieval. Every hit carries source, kind, freshness, confidence, retrieved_at.
+
+        Typed store (IDF-weighted lexical + context + recency) is primary; legacy MemoryEngine/Router hits are
+        appended as a compatibility fallback. Semantic (vector) recall stays with the legacy owners.
+        """
+        now_iso = datetime.now(timezone.utc).isoformat()
+        out: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for hit in self.typed_store.search(query, kind=kind, context_terms=context_terms or [], limit=limit):
+            seen.add(self._content_hash(hit["kind"], hit["content"]))
+            out.append({
+                "id": hit["id"], "kind": hit["kind"], "content": hit["content"], "source": hit["source"],
+                "retrieved_at": now_iso, "freshness": hit["freshness"], "confidence": hit["score"],
+                "origin": "typed_store",
+            })
+        if len(out) < limit:
+            try:
+                base = await self.recall(query, limit=limit)
+            except Exception:
+                base = {}
+            for idx, item in enumerate((base or {}).get("personal_memory") or []):
+                text = self._memory_text(item) if isinstance(item, Mapping) else str(item or "").strip()
+                h = self._content_hash(kind or "fact", text) if text else ""
+                if text and h not in seen and (not kind or kind == "fact"):
+                    seen.add(h)
+                    out.append({
+                        "id": f"legacy-{idx}-{h[:12]}", "kind": kind or "fact", "content": text,
+                        "source": "memory_engine", "retrieved_at": now_iso, "freshness": "unknown",
+                        "confidence": 0.5, "origin": "legacy_fallback",
+                    })
+        return out[: max(1, int(limit))]
+
+    async def list_memories(self, *, kind: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
+        return self.typed_store.list(kind=kind, limit=limit)
+
+    async def view_memory(self, memory_id: str) -> Optional[Dict[str, Any]]:
+        return self.typed_store.get(memory_id)
+
+    async def edit_memory(self, memory_id: str, new_content: str) -> Dict[str, Any]:
+        text = str(new_content or "").strip()
+        if not text:
+            return {"success": False, "reason": "empty_content"}
+        res = self.typed_store.update_content(memory_id, text)
+        if res.get("success"):
+            rec = self.typed_store.get(res["id"])
+            if rec:
+                await self._mirror_to_collection(rec)
+            col = self._memory_collection()
+            if col is not None and res["id"] != memory_id:
+                try:
+                    await col.delete_one({"_id": memory_id})
+                except Exception:
+                    logger.debug("[JarvisMemory] stale mirror cleanup failed", exc_info=True)
+        return res
+
+    async def forget_by_id(self, memory_id: str) -> Dict[str, Any]:
+        existed = self.typed_store.delete(memory_id)
+        col = self._memory_collection()
+        if col is not None:
+            try:
+                res = await col.delete_one({"_id": memory_id})
+                existed = existed or getattr(res, "deleted_count", 0) > 0
+            except Exception:
+                logger.debug("[JarvisMemory] forget_by_id mirror delete failed", exc_info=True)
+        return {"success": existed, "id": memory_id}
+
+    async def export_memories(self) -> Dict[str, Any]:
+        items = self.typed_store.list(limit=100000, include_expired=True)
+        return {
+            "version": self.VERSION,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "count": len(items),
+            "items": items,
+        }
+
+    async def summarize_conversation(
+        self, turns: List[Mapping[str, Any]], *, session_id: str = "default"
+    ) -> Dict[str, Any]:
+        """Idempotent consolidation of a conversation into one ``episodic_summary`` memory.
+
+        The same turns for the same session always map to the same consolidation key, so re-running is a no-op.
+        """
+        from brain.memory.typed_store import normalize, summarize_turns
+
+        clean = [dict(t) for t in turns if isinstance(t, Mapping)]
+        summary = summarize_turns(clean)
+        if not summary:
+            return {"success": False, "reason": "nothing_to_summarize"}
+        digest = hashlib.sha256(
+            (str(session_id) + "|" + "\n".join(normalize(str(t.get("content") or t.get("text") or "")) for t in clean)
+             ).encode("utf-8")).hexdigest()[:32]
+        prior = self.typed_store.consolidation_seen(digest)
+        if prior:
+            return {"success": True, "created": False, "id": prior, "summary": summary}
+        rec = await self.remember_typed(
+            "episodic_summary", summary, source="conversation_summary", confidence=0.7,
+            metadata={"session_id": str(session_id), "turn_count": len(clean), "consolidation_key": digest},
+        )
+        if rec.get("success"):
+            self.typed_store.consolidation_record(digest, rec["id"])
+        return {"success": bool(rec.get("success")), "created": bool(rec.get("created_new")),
+                "id": rec.get("id"), "summary": summary}
+
+    async def consolidate_memories(self) -> Dict[str, Any]:
+        """Idempotent: merge duplicate rows, purge expired TTL memories. A second run changes nothing."""
+        before = len(self.typed_store.list(limit=100000, include_expired=True))
+        merged = self.typed_store.merge_duplicates()
+        expired = self.typed_store.purge_expired()
+        after = len(self.typed_store.list(limit=100000, include_expired=True))
+        return {"success": True, "total_scanned": before, "merged": merged, "expired_removed": expired,
+                "remaining": after, "changed": bool(merged or expired)}
+
+    async def link_entity_relation(self, subject: str, relation: str, obj: str) -> Dict[str, Any]:
+        """Integrate entity relationships through the existing KnowledgeGraph.add_fact."""
+        if self.knowledge_graph is None:
+            return {"success": False, "reason": "knowledge_graph_unavailable"}
+        add_fact = getattr(self.knowledge_graph, "add_fact", None)
+        if add_fact is None:
+            return {"success": False, "reason": "knowledge_graph_has_no_add_fact"}
+        await self._maybe_await(add_fact(subject, relation, obj))
+        self._statistics["graph_writes"] += 1
+        return {"success": True, "subject": subject, "relation": relation, "object": obj}
+
 
 __all__ = [
     "JarvisMemorySystem",
+    "MEMORY_KINDS",
 ]

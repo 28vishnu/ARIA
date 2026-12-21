@@ -167,6 +167,12 @@ class KnowledgePack:
         return {"available": True, "docs": self._q("SELECT count(*) c FROM docs")[0]["c"],
                 "chunks": self._q("SELECT count(*) c FROM chunks")[0]["c"], **meta}
 
+    def domain_counts(self) -> dict[str, int]:
+        if not self.available:
+            return {}
+        rows = self._q("SELECT coalesce(nullif(domain, ''), 'general') AS domain, count(*) AS docs FROM docs GROUP BY 1")
+        return {str(r["domain"]): int(r["docs"]) for r in rows}
+
     def sources_summary(self) -> list[dict]:
         if not self.available:
             return []

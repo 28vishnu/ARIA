@@ -1,17 +1,24 @@
 ﻿from __future__ import annotations
 
+from core import paths as _paths
 import json
 from pathlib import Path
 from typing import Any, Dict
 
-import chromadb
+KNOWLEDGE_DIR = _paths.knowledge_dir()
+VECTOR_DIR = _paths.vector_dir()
 
-KNOWLEDGE_DIR = Path("data/knowledge")
-VECTOR_DIR = Path("aria_vectors")
+_collection = None
 
-# Initialize ChromaDB persistent client using default embeddings
-_client = chromadb.PersistentClient(path=str(VECTOR_DIR))
-_collection = _client.get_or_create_collection(name="aria_knowledge")
+
+def _get_collection():
+    """Lazily open the Chroma collection (KI-013: chromadb is optional and must not break imports)."""
+    global _collection
+    if _collection is None:
+        import chromadb  # optional dependency (requirements-optional.txt)
+
+        _collection = chromadb.PersistentClient(path=str(VECTOR_DIR)).get_or_create_collection(name="aria_knowledge")
+    return _collection
 
 
 def sync_file_to_vector_db(file_path: str) -> bool:
@@ -31,7 +38,7 @@ def sync_file_to_vector_db(file_path: str) -> bool:
         doc_text = f"Category: {category} | Summary: {json.dumps(data_payload)}"
         doc_id = f"{category}_{path.stem}"
 
-        _collection.upsert(
+        _get_collection().upsert(
             documents=[doc_text],
             metadatas=[{"category": category, "source": str(path)}],
             ids=[doc_id]

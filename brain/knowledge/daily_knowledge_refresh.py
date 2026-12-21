@@ -1,10 +1,10 @@
 """Auditable, bounded daily refresh orchestration for ARIA's local knowledge corpus.
 
 Preview is read-only and performs no network requests:
-    python -m brain.knowledge.daily_knowledge_refresh --db /var/data/aria_open_knowledge.sqlite3
+    python -m brain.knowledge.daily_knowledge_refresh --db <data dir>/aria_open_knowledge.sqlite3
 
 Execute one daily refresh deliberately:
-    python -m brain.knowledge.daily_knowledge_refresh --db /var/data/aria_open_knowledge.sqlite3 --execute
+    python -m brain.knowledge.daily_knowledge_refresh --db <data dir>/aria_open_knowledge.sqlite3 --execute
 
 Configure a Render Cron Job to run the execute command once per day. The module
 never claims to contain all world knowledge; it reports source coverage, feed
@@ -12,6 +12,7 @@ outcomes, document freshness, and partial failures explicitly.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import argparse
 import json
 import os
@@ -223,7 +224,7 @@ def run_daily_refresh(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Preview or run ARIA's auditable daily knowledge refresh")
-    parser.add_argument("--db", default=os.environ.get("ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3"))
+    parser.add_argument("--db", default=str(_paths.open_knowledge_db()))
     parser.add_argument("--execute", action="store_true", help="Fetch configured RSS feeds and persist a run report")
     parser.add_argument("--force", action="store_true", help="Allow a second successful refresh on the same UTC day")
     parser.add_argument("--max-age-days", type=int, default=180)

@@ -5,6 +5,7 @@ creates, edits, deletes, or invites attendees to calendar events.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import hashlib
 import json
 import logging
@@ -55,7 +56,7 @@ async def _telegram_notifier(message: str) -> bool:
 
 
 def _db_path() -> str:
-    return os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+    return str(_paths.alerts_db())
 
 
 def _fernet() -> Fernet:

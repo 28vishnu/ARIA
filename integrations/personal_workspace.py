@@ -7,6 +7,7 @@ or trigger external account actions.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import json
 import os
 import sqlite3
@@ -26,7 +27,7 @@ def _now() -> str:
 
 
 def _db_path() -> str:
-    return (os.getenv("ARIA_WORKSPACE_DB_PATH") or "/var/data/aria_workspace.sqlite3").strip()
+    return str(_paths.workspace_db())
 
 
 def _connect(path: str | None = None) -> sqlite3.Connection:

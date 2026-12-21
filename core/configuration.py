@@ -1,3 +1,4 @@
+from core import paths as _paths
 import logging
 import os
 from dataclasses import dataclass, field, fields
@@ -68,12 +69,22 @@ class AppConfig:
     use_mongo: bool = False          # JARVIS_USE_MONGO; unset = auto (on only if MONGODB_URI is set)
     strict_no_llm: bool = True       # ARIA_STRICT_NO_LLM, default on
     enable_web: bool = False         # JARVIS_ENABLE_WEB
-    db_path: str = "data/jarvis.db"  # JARVIS_DB_PATH
+    db_path: str = ""  # JARVIS_DB_PATH
     telegram_mode: str = "webhook"   # JARVIS_TELEGRAM_MODE: webhook | polling
-    knowledge_db: str = "data/knowledge.db"  # JARVIS_KNOWLEDGE_DB: read-only FTS5 knowledge pack
+    knowledge_db: str = ""  # JARVIS_KNOWLEDGE_DB: read-only FTS5 knowledge pack
     platform: str = "local"          # JARVIS_PLATFORM: render | oracle | local (auto-detected)
     profile: str = "local-full"      # JARVIS_PROFILE: render-free | local-full (auto on Render)
     enable_vector: bool = False      # JARVIS_ENABLE_VECTOR: ChromaDB (heavy; off on Render free tier)
+    jarvis_env: str = "development"  # JARVIS_ENV: development | staging | production
+    security_strict: bool = True     # JARVIS_SECURITY_STRICT: default on
+    require_persistence: bool = False  # JARVIS_REQUIRE_PERSISTENCE: fail /ready if persistence unavailable
+    storage_driver: str = "local"    # JARVIS_STORAGE_DRIVER: local | s3
+    allowed_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "https://ariaintel.vercel.app",
+        "https://ariaassisant.vercel.app",
+        "https://aria-frontend.vercel.app",
+    )
 
     def __repr__(self) -> str:
         parts = []
@@ -116,9 +127,9 @@ def load_config() -> AppConfig:
     cfg.enable_web = _flag("JARVIS_ENABLE_WEB", False)
     from core.platform_cfg import data_dir, platform
 
-    cfg.db_path = os.getenv("JARVIS_DB_PATH", "").strip() or str(data_dir() / "jarvis.db")
+    cfg.db_path = str(_paths.state_db())
     cfg.platform = platform()
-    cfg.knowledge_db = os.getenv("JARVIS_KNOWLEDGE_DB", "").strip() or "data/knowledge.db"
+    cfg.knowledge_db = str(_paths.knowledge_db())
     cfg.enable_vector = _flag("JARVIS_ENABLE_VECTOR", False)
     cfg.telegram_mode = mode if mode in ("webhook", "polling") else "webhook"
     from core.profile import resolve_profile
@@ -134,7 +145,42 @@ def load_config() -> AppConfig:
             cfg.enable_vector = False
     if mode != cfg.telegram_mode:
         _log.warning("[Config] JARVIS_TELEGRAM_MODE=%r invalid; using webhook", mode)
+    cfg.jarvis_env = (
+        os.getenv("JARVIS_ENV", "").strip().lower()
+        or ("production" if os.getenv("RENDER") else "development")
+    )
+    cfg.security_strict = _flag("JARVIS_SECURITY_STRICT", True)
+    cfg.require_persistence = _flag("JARVIS_REQUIRE_PERSISTENCE", False)
+    drv = os.getenv("JARVIS_STORAGE_DRIVER", "local").strip().lower()
+    cfg.storage_driver = drv if drv in ("local", "s3") else "local"
+    cfg.allowed_origins = parse_allowed_origins()
     return cfg
+
+
+_DEFAULT_ORIGINS = (
+    "http://localhost:3000",
+    "https://ariaintel.vercel.app",
+    "https://ariaassisant.vercel.app",
+    "https://aria-frontend.vercel.app",
+)
+
+
+def parse_allowed_origins(raw: str | None = None) -> tuple[str, ...]:
+    """Parse explicit CORS origins from ALLOWED_ORIGINS; never allow '*' with credentials."""
+    text = os.getenv("ALLOWED_ORIGINS", "") if raw is None else raw
+    items = [o.strip() for o in text.split(",") if o.strip() and o.strip() != "*"]
+    return tuple(items) if items else _DEFAULT_ORIGINS
+
+
+def validate_production_secrets() -> None:
+    """Refuse startup in production when ARIA_APP_TOKEN_SECRET is missing or < 32 chars."""
+    cfg = load_config()
+    if cfg.jarvis_env == "production" and cfg.security_strict:
+        token_secret = os.getenv("ARIA_APP_TOKEN_SECRET", "")
+        if len(token_secret) < 32:
+            raise RuntimeError(
+                "Refusing startup in JARVIS_ENV=production: ARIA_APP_TOKEN_SECRET must be at least 32 characters."
+            )
 
 
 def _build(mongodb_uri: str) -> AppConfig:
@@ -197,7 +243,7 @@ def _build(mongodb_uri: str) -> AppConfig:
 
         # Runtime configuration
         vector_persist_path=_setting(
-            "JARVIS_VECTOR_PERSIST_PATH", "RENDER_PERSISTENT_DIR", "./aria_vectors"
+            "JARVIS_VECTOR_PERSIST_PATH", "RENDER_PERSISTENT_DIR", ""
         ),
 
         log_level=os.getenv(

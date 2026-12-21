@@ -6,6 +6,7 @@ contacted and no notification is claimed delivered unless the notifier succeeds.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import asyncio
 import json
 import logging
@@ -44,12 +45,12 @@ AsyncNotifier = Callable[[str, dict[str, Any]], Awaitable[Any]]
 class ProactiveTaskStore:
     """SQLite-backed one-shot and interval task store with safe claim semantics."""
 
-    def __init__(self, database_path: str | Path = "data/aria_proactive.sqlite3", *,
+    def __init__(self, database_path: str | Path | None = None, *,
                  task_lease_seconds: float = DEFAULT_TASK_LEASE_SECONDS):
         if task_lease_seconds <= 0:
             raise ValueError("task_lease_seconds must be greater than zero")
         self.task_lease_seconds = float(task_lease_seconds)
-        self.database_path = str(database_path)
+        self.database_path = str(database_path if database_path is not None else _paths.proactive_db())
         if self.database_path != ":memory:":
             Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()

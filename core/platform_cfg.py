@@ -16,8 +16,12 @@ def platform() -> str:
 
 def data_dir() -> Path:
     """Where persistent local files live (SQLite, workspaces). On Render this is ephemeral; on Oracle/local it persists."""
-    return Path(os.getenv("JARVIS_DATA_DIR", "").strip() or "data")
+    from core import paths
+
+    return paths.data_dir()
 
 
 def persistent_disk() -> bool:
-    return platform() != "render"
+    from core import paths
+
+    return not paths.is_ephemeral()

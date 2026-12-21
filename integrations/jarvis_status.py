@@ -5,6 +5,7 @@ external providers, expose secrets, or mutate user data.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import os
 import sqlite3
 from pathlib import Path
@@ -16,7 +17,7 @@ router = APIRouter(tags=["ARIA JARVIS status"])
 
 
 def _db_path() -> str:
-    return (os.getenv("ARIA_ALERT_DB_PATH") or "./aria_data/alerts.sqlite3").strip()
+    return str(_paths.alerts_db())
 
 
 def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
@@ -29,7 +30,7 @@ def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
 def build_status(db_path: str | None = None, env: dict[str, str] | None = None) -> dict[str, Any]:
     """Build a safe status summary; injectable arguments make this testable."""
     environ = env if env is not None else os.environ
-    path = db_path if db_path is not None else (environ.get("ARIA_ALERT_DB_PATH") or "./aria_data/alerts.sqlite3")
+    path = db_path if db_path is not None else (environ.get("ARIA_ALERT_DB_PATH") or str(_paths.alerts_db()))
     result: dict[str, Any] = {
         "service": "ARIA JARVIS integrations",
         "database": {"configured": bool(path), "exists": Path(path).exists() if path != ":memory:" else True},
@@ -76,6 +77,45 @@ def build_status(db_path: str | None = None, env: dict[str, str] | None = None) 
             result["database"]["readable"] = False
     else:
         result["database"]["readable"] = False
+
+    from brain.llm.router_v2 import resolve_llm_mode
+    from core.configuration import load_config
+
+    cfg = load_config()
+    llm_mode = resolve_llm_mode(dict(environ))
+    configured_providers = [
+        name
+        for name, env_key in (
+            ("mistral", "MISTRAL_API_KEY"),
+            ("groq", "GROQ_API_KEY"),
+            ("gemini", "GEMINI_API_KEY"),
+            ("openrouter", "OPENROUTER_API_KEY"),
+            ("nvidia", "NVIDIA_API_KEY"),
+            ("ollama", "OLLAMA_BASE_URL"),
+            ("openai_compatible_local", "LOCAL_LLM_BASE_URL"),
+        )
+        if str(environ.get(env_key, "")).strip()
+    ]
+    def _has_mod(mod: str) -> bool:
+        try:
+            __import__(mod)
+            return True
+        except ImportError:
+            return False
+
+    result["capabilities"] = {
+        "llm_mode": llm_mode,
+        "llm_enabled": llm_mode != "off" and bool(configured_providers),
+        "configured_llm_providers": configured_providers,
+        "local_knowledge_pack": _paths.knowledge_db().is_file(),
+        "vector_search": bool(cfg.enable_vector and _has_mod("chromadb")),
+        "web_search": bool(cfg.enable_web and str(environ.get("TAVILY_API_KEY", "")).strip()),
+        "voice_tts": _has_mod("edge_tts"),
+        "voice_stt": False,
+        "ocr": _has_mod("rapidocr_onnxruntime"),
+        "mongodb": bool(cfg.use_mongo and str(environ.get("MONGODB_URI", "")).strip()),
+        "storage_driver": cfg.storage_driver,
+    }
     return result
 
 

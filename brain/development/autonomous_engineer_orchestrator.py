@@ -26,6 +26,7 @@ implementation engine.  This coordinator connects the existing services
 through the authoritative contracts and lifecycle.
 """
 
+from core import paths as _paths
 import inspect
 import logging
 import os
@@ -506,7 +507,7 @@ class AuthoritativeEngineeringOrchestrator:
             if callable(inspect_method):
                 repository_path = (metadata or {}).get("repository_path")
                 if not repository_path:
-                    repository_path = os.getcwd()
+                    repository_path = str(_paths.repository_root())
                 try:
                     repository_snapshot = inspect_method(repository_path)
                     repository_context = {

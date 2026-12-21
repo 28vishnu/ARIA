@@ -21,7 +21,9 @@ _FALSE = {"0", "false", "no", "off"}
 
 
 def strict() -> bool:
-    return os.getenv("ARIA_STRICT_NO_LLM", "1").strip().lower() not in _FALSE
+    from brain.llm.router_v2 import resolve_llm_mode
+
+    return resolve_llm_mode() == "off"
 
 
 def daily_budget() -> int:

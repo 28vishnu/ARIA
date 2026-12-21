@@ -23,12 +23,12 @@ class LLMRouter:
     4. OpenRouter
     """
 
-    def __init__(self, config):
+    def __init__(self, config, *, db: Any = None, notify_cb: Any = None):
         self.config = config
-        # Option A: strict no-LLM mode. It defaults ON so deployments do not
-        # silently call paid/free hosted model APIs. Set ARIA_STRICT_NO_LLM=0
-        # only if the owner intentionally changes this policy later.
-        self.strict_no_llm = os.getenv("ARIA_STRICT_NO_LLM", "1").strip().lower() not in {"0", "false", "no", "off"}
+        from brain.llm.router_v2 import RouterV2, resolve_llm_mode
+
+        self.v2 = RouterV2(db=db, notify_cb=notify_cb)
+        self.strict_no_llm = resolve_llm_mode() == "off"
 
         self.groq_api_key = config.groq_api_key
         self.gemini_api_key = config.gemini_api_key
@@ -224,7 +224,9 @@ class LLMRouter:
         - Permanent failure: move to next provider.
         """
 
-        if self.strict_no_llm:
+        from brain.llm.router_v2 import resolve_llm_mode
+
+        if self.strict_no_llm or resolve_llm_mode() == "off":
             logger.info("[LLMRouter] Strict no-LLM mode enabled; no provider request was made.")
             return None
 
@@ -233,6 +235,22 @@ class LLMRouter:
                 "[LLMRouter] LLM bypassed: brain-controlled route."
             )
             return None
+
+        _has_instance_override = any(
+            name in self.__dict__
+            for name in ("_groq_chat", "_gemini_chat", "_openrouter_chat", "_mistral_chat")
+        )
+        if not _has_instance_override:
+            task_class = str((context or {}).get("task_class") or task or "chat").strip().lower()
+            if task_class == "general":
+                task_class = "chat"
+            v2_res = await self.v2.complete(
+                messages,
+                task_class=task_class,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            return v2_res.content if v2_res.ok else None
 
         # -------------------------------------------------
         # TASK-AWARE OUTPUT BUDGET
@@ -739,6 +757,25 @@ class LLMRouter:
         )
 
         return None
+
+    async def stream(
+        self,
+        messages: List[Dict[str, Any]],
+        *,
+        task_class: str = "chat",
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+        chunk_size: int = 64,
+    ):
+        """Async iterator streaming response chunks via Router v2."""
+        async for chunk in self.v2.stream(
+            messages,
+            task_class=task_class,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            chunk_size=chunk_size,
+        ):
+            yield chunk
 
     @staticmethod
     def _reject_internal_safety_output(text: str) -> str:

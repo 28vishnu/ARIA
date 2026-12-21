@@ -1,3 +1,4 @@
+from core import paths as _paths
 import os
 import aiofiles
 from typing import Dict, Any
@@ -5,7 +6,7 @@ from actions.base import BaseAction, ActionResult
 
 # All FileAction operations are restricted to this directory.
 FILE_WORKSPACE = os.path.abspath(
-    os.getenv("ARIA_FILE_WORKSPACE", "/tmp/aria_workspace")
+    str(_paths.file_workspace())
 )
 
 ALLOWED_EXTENSIONS = {

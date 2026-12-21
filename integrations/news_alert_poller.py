@@ -7,6 +7,7 @@ security advisories are delivered immediately through AlertManager.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import logging
 import os
 import re
@@ -49,9 +50,7 @@ class NewsAlertPoller:
         batch_size: int = 40,
     ) -> None:
         self.manager = manager
-        self.knowledge_db_path = knowledge_db_path or os.getenv(
-            "ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3"
-        )
+        self.knowledge_db_path = knowledge_db_path or str(_paths.open_knowledge_db())
         self.batch_size = max(1, min(int(batch_size), 200))
         with self.manager._connect() as conn:
             conn.execute(

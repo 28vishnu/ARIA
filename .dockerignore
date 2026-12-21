@@ -25,3 +25,10 @@ uvicorn_*.txt
 token.json
 credentials.json
 client_secret*.json
+*.pyo
+.pytest_cache
+*.bak
+*.orig
+*.tmp
+persist
+workspaces

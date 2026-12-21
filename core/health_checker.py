@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from core.configuration import load_config
 from core.dependency_injection import ServiceRegistry
 from core.runtime_diagnostics import runtime_diagnostics
 
@@ -84,6 +85,10 @@ class HealthChecker:
         ready = not missing and checks.get("scheduler_running", False)
         if self.registry.has("mongo_client") and not checks.get("mongodb_reachable", False):
             ready = False
+        cfg = load_config()
+        if cfg.require_persistence and not checks.get("mongodb_reachable", False):
+            ready = False
+            limitations.append("JARVIS_REQUIRE_PERSISTENCE=1 requires reachable MongoDB persistence.")
 
         queue_available = False
         if self.registry.has("durable_job_queue"):

@@ -185,6 +185,22 @@ class ResponseVerifier:
                 marker="could not verify this against live sources",
             )
 
+        claim_report = None
+        if evidence and any(item.get("snippet") for item in evidence):
+            try:
+                from brain.verification.claim_verifier import render_unsupported_note, verify_claims
+
+                claim_report = verify_claims(text, evidence)
+                if claim_report["unsupported_count"]:
+                    warnings.append(
+                        f"{claim_report['unsupported_count']} statement(s) could not be matched to retrieved evidence."
+                    )
+                    text = self._append_once(
+                        text, render_unsupported_note(claim_report), marker="could not match these statements"
+                    )
+            except Exception:
+                claim_report = None
+
         if evidence:
             text = self._append_sources(text, evidence)
 
@@ -194,6 +210,8 @@ class ResponseVerifier:
             unsupported_count=len(unsupported),
             retrieval_expected=retrieval_expected,
         )
+        if claim_report and claim_report["unsupported_count"]:
+            uncertainty = min(1.0, uncertainty + 0.1 * min(claim_report["unsupported_count"], 3))
 
         verified = bool(evidence) if retrieval_expected else True
         if retrieval_expected and not evidence:
@@ -207,6 +225,8 @@ class ResponseVerifier:
             "evidence_count": len(evidence),
             "citations": evidence,
             "unsupported_link_count": len(unsupported),
+            "claim_verification": claim_report,
+            "evidence_label": (claim_report or {}).get("evidence_label") or ("no_evidence" if not evidence else "unchecked"),
             "warnings": warnings,
             "source": source_name,
             "retrieval_expected": retrieval_expected,

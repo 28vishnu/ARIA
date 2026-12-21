@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from core.configuration import load_config
 
 SECRETS = {"MONGODB_URI": "mongodb://u:pw@h/x", "GROQ_API_KEY": "gsk_SECRETVALUE",
@@ -15,7 +16,7 @@ def _clean(monkeypatch):
 def test_defaults_are_local_first():
     c = load_config()
     assert (c.use_mongo, c.strict_no_llm, c.enable_web) == (False, True, False)
-    assert c.db_path == "data/jarvis.db" and c.telegram_mode == "webhook"
+    assert Path(c.db_path).is_absolute() and Path(c.db_path).name == "jarvis.db" and c.telegram_mode == "webhook"   # cwd-independent (core/paths.py)
     assert c.mongodb_uri == "" and c.validate() == []
 
 

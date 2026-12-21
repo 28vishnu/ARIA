@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+from core import paths as _paths
 import json
 import os
 import urllib.parse
@@ -17,7 +18,7 @@ _OPEN_ALEX_WORKS_URL = "https://api.openalex.org/works"
 _WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary"
 _OPEN_NOTIFY_ASTROS_URL = "http://api.open-notify.org/astros.json"
 
-KNOWLEDGE_DIR = Path("data/knowledge")
+KNOWLEDGE_DIR = _paths.knowledge_dir()
 
 
 def save_knowledge_record(category: str, key_name: str, payload: Dict[str, Any]) -> str:

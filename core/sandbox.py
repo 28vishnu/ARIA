@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import asyncio
 import os
 import re
@@ -29,7 +30,7 @@ OUT_CAP = 4000
 
 
 def workspace_root() -> Path:
-    return Path(os.getenv("JARVIS_WORKSPACE_DIR", "").strip() or data_dir() / "workspaces").resolve()
+    return _paths.workspaces_dir().resolve()
 
 
 def project_dir(name: str) -> Path | None:

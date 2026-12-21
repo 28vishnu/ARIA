@@ -116,34 +116,32 @@ class DocumentIntelligence:
         summary: str,
         metadata: Optional[dict] = None
     ):
-        """
-        Store a processed document summary as long-term memory.
-        """
+        """Delegate document summary storage through canonical JarvisMemorySystem."""
+        from brain.memory.jarvis_memory_system import JarvisMemorySystem
 
-        if self.memory_engine is None:
-            return
-
-        now = datetime.now(timezone.utc).isoformat()
-
-        await self.memory_engine.memory_col.update_one(
-            {
-                "key": f"document_{session_id}"
-            },
-            {
-                "$set": {
-                    "key": f"document_{session_id}",
-                    "value": summary,
-                    "category": "document",
-                    "memory_type": "document_summary",
-                    "importance": "high",
-                    "confidence": 1.0,
-                    "metadata": metadata or {},
-                    "updated_at": now
-                },
-                "$setOnInsert": {
-                    "first_seen": now,
-                    "last_used": now
-                }
-            },
-            upsert=True
+        gateway = JarvisMemorySystem(memory_engine=self.memory_engine)
+        await gateway.remember_typed(
+            "episodic_summary",
+            summary,
+            source="document_intelligence",
+            metadata={"session_id": session_id, **(metadata or {})},
         )
+        if self.memory_engine is not None and getattr(self.memory_engine, "memory_col", None) is not None:
+            now = datetime.now(timezone.utc).isoformat()
+            await self.memory_engine.memory_col.update_one(
+                {"key": f"document_{session_id}"},
+                {
+                    "$set": {
+                        "key": f"document_{session_id}",
+                        "value": summary,
+                        "category": "document",
+                        "memory_type": "document_summary",
+                        "importance": "high",
+                        "confidence": 1.0,
+                        "metadata": metadata or {},
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {"first_seen": now, "last_used": now},
+                },
+                upsert=True,
+            )

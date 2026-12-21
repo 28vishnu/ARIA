@@ -7,6 +7,7 @@ pass owner_approved=True only after that authorization check succeeds.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import json
 import os
 import sqlite3
@@ -24,7 +25,7 @@ class BriefingWorkflow:
     """Store previews and send only after an explicit owner approval."""
 
     def __init__(self, db_path: str | None = None):
-        self.db_path = db_path or os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+        self.db_path = db_path or str(_paths.alerts_db())
         if self.db_path != ":memory:":
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:

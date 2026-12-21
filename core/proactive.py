@@ -156,4 +156,18 @@ def jobs_for(db: Any, client: Any, store: Any, send) -> list:
                             sent += 1
         return sent
 
-    return [briefing, triggers]
+    jobs = [briefing, triggers]
+    try:     # Phase 6: owner-authorized monitors + event engine (rules, dedupe, digest, insights, recovery)
+        from core.approvals import ApprovalGate, send_prompt
+        from core.configuration import load_config
+        from core.event_engine import engine_jobs
+
+        token = load_config().telegram_token
+
+        async def send_approval(chat: str, rec: dict) -> bool:
+            return bool(token) and await send_prompt(client, token, chat, rec, ApprovalGate(store))
+
+        jobs += engine_jobs(db, client, store, send, send_approval)
+    except Exception:
+        logger.exception("[Proactive] event engine jobs unavailable")
+    return jobs

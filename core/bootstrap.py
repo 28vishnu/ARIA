@@ -1,3 +1,4 @@
+from core import paths as _paths
 import logging
 import os
 
@@ -340,7 +341,7 @@ async def bootstrap_application() -> ServiceRegistry:
             import chromadb as _chromadb
 
             chroma_client = _chromadb.PersistentClient(
-                path=config.vector_persist_path
+                path=config.vector_persist_path or str(_paths.vector_dir())
             )
             vector_store = chroma_client.get_or_create_collection(
                 name=LEGACY_VECTOR_COLLECTION
@@ -401,9 +402,16 @@ async def bootstrap_application() -> ServiceRegistry:
     # LLM Router
     # ---------------------------------------------------------
 
+    _llm_db = db_inst if db_inst is not None else sqlite_db
     llm_router = LLMRouter(
-        config
+        config,
+        db=_llm_db,
     )
+    if _llm_db is not None:
+        try:
+            await llm_router.v2.budget.load_from_db()
+        except Exception:
+            logger.warning("[BOOT] Could not restore LLM budget usage from DB", exc_info=True)
 
     registry.register(
         "llm_router",
@@ -877,7 +885,7 @@ async def bootstrap_application() -> ServiceRegistry:
     logger.info(
         "[Phase1] Repository intelligence registered | "
         "read_only=True | root=%s",
-        os.getcwd(),
+        str(_paths.repository_root()),
     )
 
     # ---------------------------------------------------------
@@ -887,13 +895,13 @@ async def bootstrap_application() -> ServiceRegistry:
     workspace_root = os.getenv(
         "ARIA_DEVELOPMENT_WORKSPACE_ROOT",
         os.path.join(
-            os.getcwd(),
+            str(_paths.repository_root()),
             ".aria_workspaces",
         ),
     )
 
     development_workspace = DevelopmentWorkspace(
-        repository_root=os.getcwd(),
+        repository_root=str(_paths.repository_root()),
         workspace_base=workspace_root,
         max_workspaces=int(
             os.getenv(
@@ -1024,7 +1032,7 @@ async def bootstrap_application() -> ServiceRegistry:
     # ---------------------------------------------------------
 
     git_manager = GitManager(
-        repository_root=os.getcwd(),
+        repository_root=str(_paths.repository_root()),
     )
 
     github_manager = GitHubManager(
@@ -1104,7 +1112,7 @@ async def bootstrap_application() -> ServiceRegistry:
     project_workspace_root = os.getenv(
         "ARIA_PROJECTS_ROOT",
         os.path.join(
-            os.getcwd(),
+            str(_paths.repository_root()),
             "projects",
         ),
     )
@@ -1246,6 +1254,7 @@ async def bootstrap_application() -> ServiceRegistry:
                 "60000",
             )
         ),
+        router_v2=llm_router.v2 if llm_router is not None else None,
     )
 
     code_generation_router.local_model = local_code_model
@@ -2066,10 +2075,7 @@ async def bootstrap_application() -> ServiceRegistry:
         from integrations.gmail_readonly import GmailReadOnlyIntegration
         from integrations.google_calendar_readonly import GoogleCalendarReadOnlyIntegration
 
-        alert_db_path = os.getenv(
-            "ARIA_ALERT_DB_PATH",
-            "/var/data/aria_alerts.sqlite3" if os.path.isdir("/var/data") else "./aria_data/alerts.sqlite3",
-        )
+        alert_db_path = str(_paths.alerts_db())
         # One shared persistent alert queue backs provider polling, immediate
         # urgent delivery, and scheduled morning/evening digests.
         alert_manager = AlertManager(db_path=alert_db_path, notifier=telegram_notifier)
@@ -2124,6 +2130,19 @@ async def bootstrap_application() -> ServiceRegistry:
         briefing_clock_job = briefing_clock.start()
 
         registry.register("alert_manager", alert_manager)
+        if llm_router is not None:
+            def _budget_notify(msg: str) -> None:
+                try:
+                    alert_manager.enqueue(
+                        source="llm_budget",
+                        title="JARVIS LLM Budget",
+                        body=msg,
+                        severity="important",
+                    )
+                except Exception:
+                    logger.warning("[LLM Budget] %s", msg)
+
+            llm_router.v2.budget.notify_cb = _budget_notify
         registry.register("alert_runtime", alert_runtime)
         registry.register("alert_runtime_job", alert_runtime_job)
         registry.register("news_alert_poller", news_alert_poller)

@@ -5,6 +5,7 @@ This module prepares morning/evening previews only; it never sends them.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import logging
 import os
 import sqlite3
@@ -32,7 +33,7 @@ class BriefingClockScheduler:
     ) -> None:
         self.scheduler = scheduler
         self.briefing_service = briefing_service
-        self.db_path = db_path or os.getenv("ARIA_ALERT_DB_PATH", "/var/data/aria_alerts.sqlite3")
+        self.db_path = db_path or str(_paths.alerts_db())
         self.timezone_name = timezone_name or os.getenv("ARIA_BRIEFING_TIMEZONE", "Asia/Kolkata")
         self.morning_time = morning_time or os.getenv("ARIA_BRIEFING_MORNING_TIME", "08:00")
         self.evening_time = evening_time or os.getenv("ARIA_BRIEFING_EVENING_TIME", "19:00")

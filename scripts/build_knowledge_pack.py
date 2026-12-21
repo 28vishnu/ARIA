@@ -342,96 +342,107 @@ def build(specs: list[str], out: Path, tier: str, opts) -> dict:
     if fresh and work.exists():
         work.unlink()
     db = sqlite3.connect(work)
-    db.execute("PRAGMA journal_mode=OFF")
-    db.execute("PRAGMA synchronous=OFF")
-    if fresh:
-        db.executescript(SCHEMA)
-    budget = TIER_BUDGET_MB[tier] * 1_000_000
-    used = db.execute("SELECT coalesce(sum(length(text)),0) FROM chunks").fetchone()[0]
-    stats = dict(added=0, duplicate=0, near_duplicate=0, no_license=0, license_rejected=0, resumed_skip=0, empty=0,
-                 over_budget=0, unchanged=0, robots_denied=0, skipped_other=0)
-    neardup = NearDupIndex()
-    for spec in specs:
-        kind, _, arg = spec.partition(":")
-        for rec in ADAPTERS[kind](arg, opts):
-            if rec.get("skip"):
-                stats["robots_denied" if rec["skip"] == "robots_denied" else "skipped_other"] += 1
-                continue
-            if rec.get("unchanged"):
-                stats["unchanged"] += 1
-                rec = _carry_over(rec["prev"])
-            if db.execute("SELECT 1 FROM build_state WHERE source=? AND key=?", (kind, rec["key"])).fetchone():
-                stats["resumed_skip"] += 1
-                continue
-            src, chunks = rec["source"], [c for c in rec["chunks"] if c.strip()]
-            if not src.get("license", "").strip():
-                stats["no_license"] += 1          # license-aware: never ingest unlicensed text
-                continue
-            ok, _why = policy.validate_license(src["license"])
-            if not ok:
-                stats["license_rejected"] += 1    # NC/ND/unknown/not on the allowlist
-                continue
-            if not chunks or not rec["title"].strip():
-                stats["empty"] += 1
-                continue
-            size = sum(len(c) for c in chunks)
-            if used + size > budget:
-                stats["over_budget"] += 1
-                continue
-            h = doc_hash(rec["title"], chunks)
-            if db.execute("SELECT 1 FROM docs WHERE hash=?", (h,)).fetchone():
-                stats["duplicate"] += 1
-                continue
-            fp = simhash64(rec["title"] + " " + " ".join(chunks)[:800])
-            if neardup.add_or_match(fp):
-                stats["near_duplicate"] += 1
-                continue
-            lic_id = policy.normalize_license(src["license"])
-            lic = src["license"].strip()            # human-readable text is what users see
-            domain = policy.classify_domain(rec["title"], " ".join(chunks), rec.get("domain", ""))
-            trust = int(src.get("trust_tier") or 2)
-            db.execute("INSERT OR IGNORE INTO sources VALUES(?,?,?,?,?,?,?,?,?)",
-                       (src["id"], src["name"], lic, src.get("attribution", ""), src.get("url", ""), trust,
-                        int(src.get("official") or 0), src.get("terms_url", ""), lic_id))
-            cur = db.execute("INSERT INTO docs(source_id,title,url,license,attribution,domain,retrieved,hash,"
-                             "trust_tier,simhash,etag,last_modified,license_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                             (src["id"], rec["title"], rec["url"], lic, src.get("attribution", ""), domain,
-                              rec["retrieved"], h, trust, format(fp, "016x"), rec.get("etag", ""),
-                              rec.get("last_modified", ""), lic_id))
-            db.executemany("INSERT INTO chunks(doc_id,ord,title,text) VALUES(?,?,?,?)",
-                           [(cur.lastrowid, i, rec["title"], c) for i, c in enumerate(chunks)])
-            if rec.get("etag") or rec.get("last_modified") or rec.get("content_hash"):
-                db.execute("INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,?,?)",
-                           (rec["url"], rec.get("etag", ""), rec.get("last_modified", ""),
-                            rec.get("content_hash", ""), rec["retrieved"]))
-            db.execute("INSERT INTO build_state VALUES(?,?)", (kind, rec["key"]))
-            used += size
-            stats["added"] += 1
-            if stats["added"] % 500 == 0:
-                db.commit()
-                print(f"  ... {stats['added']} docs, {used / 1e6:.1f} MB text", flush=True)
-                time.sleep(opts.rate_limit)
+    try:
+        db.execute("PRAGMA journal_mode=OFF")
+        db.execute("PRAGMA synchronous=OFF")
+        if fresh:
+            db.executescript(SCHEMA)
+        budget = TIER_BUDGET_MB[tier] * 1_000_000
+        used = db.execute("SELECT coalesce(sum(length(text)),0) FROM chunks").fetchone()[0]
+        stats = dict(added=0, duplicate=0, near_duplicate=0, no_license=0, license_rejected=0, resumed_skip=0, empty=0,
+                     over_budget=0, unchanged=0, robots_denied=0, skipped_other=0)
+        neardup = NearDupIndex()
+        for spec in specs:
+            kind, _, arg = spec.partition(":")
+            for rec in ADAPTERS[kind](arg, opts):
+                if rec.get("skip"):
+                    stats["robots_denied" if rec["skip"] == "robots_denied" else "skipped_other"] += 1
+                    continue
+                if rec.get("unchanged"):
+                    stats["unchanged"] += 1
+                    rec = _carry_over(rec["prev"])
+                if db.execute("SELECT 1 FROM build_state WHERE source=? AND key=?", (kind, rec["key"])).fetchone():
+                    stats["resumed_skip"] += 1
+                    continue
+                src, chunks = rec["source"], [c for c in rec["chunks"] if c.strip()]
+                if not src.get("license", "").strip():
+                    stats["no_license"] += 1          # license-aware: never ingest unlicensed text
+                    continue
+                ok, _why = policy.validate_license(src["license"])
+                if not ok:
+                    stats["license_rejected"] += 1    # NC/ND/unknown/not on the allowlist
+                    continue
+                if not chunks or not rec["title"].strip():
+                    stats["empty"] += 1
+                    continue
+                size = sum(len(c) for c in chunks)
+                if used + size > budget:
+                    stats["over_budget"] += 1
+                    continue
+                h = doc_hash(rec["title"], chunks)
+                if db.execute("SELECT 1 FROM docs WHERE hash=?", (h,)).fetchone():
+                    stats["duplicate"] += 1
+                    continue
+                fp = simhash64(rec["title"] + " " + " ".join(chunks)[:800])
+                if neardup.add_or_match(fp):
+                    stats["near_duplicate"] += 1
+                    continue
+                lic_id = policy.normalize_license(src["license"])
+                lic = src["license"].strip()            # human-readable text is what users see
+                domain = policy.classify_domain(rec["title"], " ".join(chunks), rec.get("domain", ""))
+                trust = int(src.get("trust_tier") or 2)
+                db.execute("INSERT OR IGNORE INTO sources VALUES(?,?,?,?,?,?,?,?,?)",
+                           (src["id"], src["name"], lic, src.get("attribution", ""), src.get("url", ""), trust,
+                            int(src.get("official") or 0), src.get("terms_url", ""), lic_id))
+                cur = db.execute("INSERT INTO docs(source_id,title,url,license,attribution,domain,retrieved,hash,"
+                                 "trust_tier,simhash,etag,last_modified,license_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                 (src["id"], rec["title"], rec["url"], lic, src.get("attribution", ""), domain,
+                                  rec["retrieved"], h, trust, format(fp, "016x"), rec.get("etag", ""),
+                                  rec.get("last_modified", ""), lic_id))
+                db.executemany("INSERT INTO chunks(doc_id,ord,title,text) VALUES(?,?,?,?)",
+                               [(cur.lastrowid, i, rec["title"], c) for i, c in enumerate(chunks)])
+                if rec.get("etag") or rec.get("last_modified") or rec.get("content_hash"):
+                    db.execute("INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,?,?)",
+                               (rec["url"], rec.get("etag", ""), rec.get("last_modified", ""),
+                                rec.get("content_hash", ""), rec["retrieved"]))
+                db.execute("INSERT INTO build_state VALUES(?,?)", (kind, rec["key"]))
+                used += size
+                stats["added"] += 1
+                if stats["added"] % 500 == 0:
+                    db.commit()
+                    print(f"  ... {stats['added']} docs, {used / 1e6:.1f} MB text", flush=True)
+                    time.sleep(opts.rate_limit)
+            db.commit()
+        db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')")
+        db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)", [
+            ("schema_version", "2"), ("tier", tier), ("built_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+            ("text_bytes", str(used))])
+        db.execute("DROP TABLE build_state")
         db.commit()
-    db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')")
-    db.executemany("INSERT OR REPLACE INTO meta VALUES(?,?)", [
-        ("schema_version", "2"), ("tier", tier), ("built_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
-        ("text_bytes", str(used))])
-    db.execute("DROP TABLE build_state")
-    db.commit()
-    db.execute("ANALYZE")
-    db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')")
-    db.commit()
-    db.execute("VACUUM")
-    db.close()
-    if out.exists():
-        bak = out.with_suffix(out.suffix + ".bak")
-        out.replace(bak)                       # never delete existing data
-        print(f"Existing pack kept as {bak}")
-    work.replace(out)
-    digest = hashlib.sha256(out.read_bytes()).hexdigest()
-    Path(str(out) + ".sha256").write_text(f"{digest}  {out.name}\n")
-    stats.update(size_mb=round(out.stat().st_size / 1e6, 2), sha256=digest)
-    return stats
+        db.execute("ANALYZE")
+        db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('optimize')")
+        db.commit()
+        db.execute("VACUUM")
+        db.close()
+        if out.exists():
+            bak = out.with_suffix(out.suffix + ".bak")
+            out.replace(bak)                       # never delete existing data
+            print(f"Existing pack kept as {bak}")
+        work.replace(out)
+        digest = hashlib.sha256(out.read_bytes()).hexdigest()
+        Path(str(out) + ".sha256").write_text(f"{digest}  {out.name}\n")
+        try:
+            if str(ROOT) not in sys.path:
+                sys.path.insert(0, str(ROOT))
+            from brain.knowledge.pack_manifest import write_manifest
+            write_manifest(out)
+        except Exception as exc:                  # manifest is additive metadata; never fail a good build
+            print(f"WARNING: could not write manifest: {exc}")
+        stats.update(size_mb=round(out.stat().st_size / 1e6, 2), sha256=digest)
+        return stats
+    except BaseException:
+        db.close()   # keep committed batches for --resume; release the lock
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:

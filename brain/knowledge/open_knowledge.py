@@ -17,6 +17,7 @@ Examples:
 
 from __future__ import annotations
 
+from core import paths as _paths
 import argparse
 import bz2
 import gzip
@@ -38,10 +39,7 @@ from urllib.request import Request, urlopen
 
 LOG = logging.getLogger("aria.open_knowledge")
 
-DEFAULT_DB = os.environ.get(
-    "ARIA_OPEN_KNOWLEDGE_DB",
-    "data/aria_open_knowledge.sqlite3",
-)
+DEFAULT_DB = str(_paths.open_knowledge_db())
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -81,7 +79,7 @@ ON documents(title);
 
 def connect(db_path: str) -> sqlite3.Connection:
     """Open the local database and create required indexes."""
-    path = Path(db_path).expanduser()
+    path = _paths.open_knowledge_db(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     conn = sqlite3.connect(str(path), timeout=30)

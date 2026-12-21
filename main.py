@@ -19,13 +19,41 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from core.configuration import APP_NAME, APP_FULL_NAME, load_config
-from core.logging_config import setup_logging
+from core.configuration import (
+    APP_NAME,
+    APP_FULL_NAME,
+    load_config,
+    parse_allowed_origins,
+    validate_production_secrets,
+)
+from core.logging_config import (
+    setup_logging,
+    _redact as _sanitize_log_text,
+    set_request_id,
+    reset_request_id,
+)
 from core.route_handlers import GreetingHandler
 from core.dependency_injection import RequestContext
 from core.telegram_status import TelegramStatus
 from personality.response import SystemResponse
 from api.upload import router as upload_router
+from api.health import router as health_router, _component_report
+from api.auth import (
+    router as auth_router,
+    APP_TOKEN_TTL_SECONDS,
+    OwnerLoginRequest,
+    OwnerLoginResponse,
+    ChangePasswordRequest,
+)
+from api.chat import (
+    router as chat_router,
+    ChatRequest,
+    ChatResponse,
+)
+from api.webhooks import router as webhooks_router
+from api.knowledge import router as knowledge_router
+from api.memory_research import router as memory_research_router
+from api.events import router as events_router
 from integrations.gmail_readonly import router as gmail_readonly_router
 from integrations.google_calendar_readonly import router as calendar_readonly_router
 from integrations.google_drive_readonly import router as drive_readonly_router
@@ -59,39 +87,7 @@ from brain.knowledge.knowledge_hub import (
 # LOG SECURITY
 # =========================================================
 
-_TELEGRAM_URL_RE = re.compile(
-    r"(https?://api\.telegram\.org/(?:file/)?bot)[^/\s?]+",
-    flags=re.IGNORECASE,
-)
-
-_BEARER_TOKEN_RE = re.compile(
-    r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]+",
-)
-
-_SECRET_ASSIGNMENT_RE = re.compile(
-    r"(?i)\b(api[_-]?key|token|secret|password|passwd|authorization|client_secret)"
-    r"(\s*[:=]\s*)([^\s,;&\"']+)",
-)
-
-_KNOWN_TOKEN_RE = re.compile(
-    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})\b",
-)
-
-
-def _sanitize_log_text(value: Any) -> str:
-    """Remove known credentials from log messages and trace text."""
-
-    if value is None:
-        return ""
-
-    text = str(value)
-
-    text = _TELEGRAM_URL_RE.sub(r"\1[REDACTED]", text)
-    text = _BEARER_TOKEN_RE.sub(r"\1 [REDACTED]", text)
-    text = _SECRET_ASSIGNMENT_RE.sub(r"\1\2[REDACTED]", text)
-    text = _KNOWN_TOKEN_RE.sub("[REDACTED]", text)
-
-    return text
+# Secret redaction delegated to core.logging_config._redact (aliased as _sanitize_log_text).
 
 
 class SensitiveLogFilter(logging.Filter):
@@ -305,6 +301,10 @@ async def _process_callback(app, update: dict) -> None:
 
         async def on_decision(res):
             text = await TaskRunner(store).on_approval(res)
+            if text is None:                      # Phase 6: an approval raised by an event rule or monitor
+                from core.event_engine import EventEngine
+
+                text = await EventEngine(registry.get("user_memory").db, store, client=client).on_approval(res)
             if text:
                 outbox.append((res.approval["chat_id"], text))
 
@@ -453,10 +453,22 @@ async def lifespan(
     app: FastAPI,
 ):
 
+    validate_production_secrets()
+
     # Delay heavyweight optional service imports until the application starts.
     from core.bootstrap import bootstrap_application
 
     registry = await bootstrap_application()
+    if not registry.has("object_store"):
+        from storage.object_store import build_object_store
+
+        registry.register("object_store", build_object_store(load_config().storage_driver))
+    if not registry.has("audit_log"):
+        from core.audit_log import AppendOnlyAuditLog
+
+        _audit_db = registry.get("mongo_client")["aria_db"] if registry.has("mongo_client") else None
+        _audit_sqlite = registry.get("sqlite_store") if registry.has("sqlite_store") else None
+        registry.register("audit_log", AppendOnlyAuditLog(db=_audit_db, sqlite_store=_audit_sqlite))
 
     from core.telegram_setup import apply_owner_alias
 
@@ -596,8 +608,7 @@ async def lifespan(
 OWNER_ID_ENV = "ARIA_OWNER_TELEGRAM_ID"
 OWNER_SECRET_ENV = "ARIA_OWNER_APP_SECRET"
 TOKEN_SECRET_ENV = "ARIA_APP_TOKEN_SECRET"
-# Long-lived owner session: sign in once per device; sessions survive app restarts.
-APP_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60
+# APP_TOKEN_TTL_SECONDS is imported from api.auth to avoid duplicate definitions.
 
 
 def _b64url(data: bytes) -> str:
@@ -667,21 +678,7 @@ def _decode_owner_token(token: str) -> dict | None:
         return None
 
 
-class OwnerLoginRequest(BaseModel):
-    telegram_id: str
-    secret: str
-    device_id: str
-
-
-class OwnerLoginResponse(BaseModel):
-    access_token: str
-    token_type: str = "Bearer"
-    expires_in: int = APP_TOKEN_TTL_SECONDS
-
-
-class ChangePasswordRequest(BaseModel):
-    current_password: str
-    new_password: str
+# OwnerLoginRequest, OwnerLoginResponse, and ChangePasswordRequest are imported from api.auth.
 
 
 # Best-effort in-process throttle for failed sign-in attempts. This is not a
@@ -714,7 +711,8 @@ async def _login_retry_after(key: str) -> int:
             _login_failures.pop(key, None)
         if len(entries) < LOGIN_MAX_FAILURES:
             return 0
-        return max(1, int(LOGIN_FAILURE_WINDOW_SECONDS - (now - entries[0])))
+        backoff = min(3600, LOGIN_FAILURE_WINDOW_SECONDS * (2 ** (len(entries) - LOGIN_MAX_FAILURES)))
+        return max(1, int(backoff - (now - entries[-1])))
 
 
 async def _record_login_failure(key: str) -> None:
@@ -784,24 +782,30 @@ async def enforce_private_app_access(request: Request, call_next):
         return JSONResponse(status_code=503, content={"detail": "Private-app security storage is temporarily unavailable."})
     if stored_version != claims["version"]:
         return JSONResponse(status_code=401, content={"detail": "This JARVIS session was revoked. Please sign in again."}, headers={"WWW-Authenticate": "Bearer"})
+    dev_key = hashlib.sha256(claims["device_id"].encode()).hexdigest()[:32]
+    dev_meta = (record.get("devices") or {}).get(dev_key)
+    if isinstance(dev_meta, dict) and dev_meta.get("revoked"):
+        return JSONResponse(status_code=401, content={"detail": "This device session was revoked. Please sign in again."}, headers={"WWW-Authenticate": "Bearer"})
     request.state.aria_owner = claims["owner_id"]
     request.state.aria_device_id = claims["device_id"]
     return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "https://ariaintel.vercel.app",
-        "https://ariaassisant.vercel.app",
-        "https://aria-frontend.vercel.app",
-    ],
+    allow_origins=list(parse_allowed_origins()),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 
+app.include_router(health_router)
+app.include_router(auth_router)
+app.include_router(chat_router)
+app.include_router(webhooks_router)
+app.include_router(knowledge_router)
+app.include_router(memory_research_router)
+app.include_router(events_router)
 app.include_router(upload_router)
 app.include_router(gmail_readonly_router)
 app.include_router(calendar_readonly_router)
@@ -830,9 +834,13 @@ async def add_request_metadata(
         str(uuid.uuid4()),
     )
 
-    response: Response = await call_next(
-        request
-    )
+    _req_tok = set_request_id(request_id)
+    try:
+        response: Response = await call_next(
+            request
+        )
+    finally:
+        reset_request_id(_req_tok)
 
     response.headers[
         "X-Request-ID"
@@ -1862,6 +1870,10 @@ async def telegram_webhook(
     from core.telegram_setup import webhook_secret as _effective_webhook_secret
 
     webhook_secret = _effective_webhook_secret()
+    _tg_cfg = load_config()
+    if not webhook_secret and _tg_cfg.jarvis_env == "production" and _tg_cfg.security_strict:
+        logger.warning("[Security] Rejected Telegram webhook: no webhook secret configured in production")
+        return JSONResponse(status_code=401, content={"status": "unauthorized"})
 
     if webhook_secret:
 
@@ -1910,34 +1922,29 @@ async def telegram_webhook(
     # BASIC MESSAGE VALIDATION
     # ---------------------------------------------------------
 
-    msg = data.get(
-        "message",
-        {}
-    )
+    msg = data.get("message") or data.get("edited_message") or {}
     _is_callback = "callback_query" in data and not msg
+    _is_inline = ("inline_query" in data or "chosen_inline_result" in data) and not msg and not _is_callback
     if _is_callback:  # inline-button press (approval gate): chat/user come from the callback
         _cq = data["callback_query"]
         msg = {"chat": (_cq.get("message") or {}).get("chat", {}), "from": _cq.get("from", {})}
+    elif _is_inline:
+        _iq = data.get("inline_query") or data.get("chosen_inline_result") or {}
+        msg = {"chat": {}, "from": _iq.get("from", {})}
+    elif not msg:
+        _known_keys = [k for k in data.keys() if k != "update_id"]
+        if _known_keys:
+            logger.warning(
+                "[Telegram] Rejected unsupported update type | types=%s | update_id=%s",
+                ",".join(_known_keys[:5]),
+                update_id,
+            )
+            return {"status": "rejected_unsupported_type", "update_id": update_id}
 
-    chat_id = (
-        msg.get(
-            "chat",
-            {}
-        ).get(
-            "id"
-        )
-    )
+    chat_id = msg.get("chat", {}).get("id")
+    user_id = msg.get("from", {}).get("id")
 
-    user_id = (
-        msg.get(
-            "from",
-            {}
-        ).get(
-            "id"
-        )
-    )
-
-    if chat_id is None or user_id is None:
+    if user_id is None or (not _is_inline and chat_id is None):
 
         logger.info(
             "[Telegram] Ignoring update without "
@@ -1979,13 +1986,17 @@ async def telegram_webhook(
             update_id,
         )
 
-        _task = asyncio.create_task(_send_non_owner_refusal(req.app, chat_id))
-        _refusal_tasks.add(_task)
-        _task.add_done_callback(_refusal_tasks.discard)
+        if chat_id is not None:
+            _task = asyncio.create_task(_send_non_owner_refusal(req.app, chat_id))
+            _refusal_tasks.add(_task)
+            _task.add_done_callback(_refusal_tasks.discard)
 
         return {
             "status": "unauthorized"
         }
+
+    if _is_inline:
+        return {"status": "accepted", "update_id": update_id}
 
     if _is_callback:  # owner-only already enforced above; resolve in the background, fast 200
         _task = asyncio.create_task(_process_callback(req.app, data))
@@ -4032,425 +4043,11 @@ async def process_telegram_update(
 # =========================================================
 
 
-@app.get("/oauth/callback/{provider}")
-async def oauth_callback(provider: str, req: Request, code: str = "", state: str = "", error: str = ""):
-    """OAuth redirect target (Render URL). Generic pages only: never echoes codes, tokens or provider errors."""
-    from fastapi.responses import HTMLResponse
-
-    def page(msg: str, status: int = 200):
-        return HTMLResponse(f"<html><body style='font-family:sans-serif;margin:3em'><h3>JARVIS</h3><p>{msg}</p></body></html>", status)
-
-    from core.oauth import PROVIDERS, OAuthError, OAuthManager
-    if provider not in PROVIDERS or error or not code or not state:
-        return page("The sign-in was cancelled or the link is invalid. You can close this tab and send /connect again.", 400)
-    try:
-        registry = req.app.state.registry
-        mem = registry.get("user_memory")
-        mgr = OAuthManager(mem.db, registry.get("http_client"))
-        chat_id = await mgr.complete(provider, code, state)
-    except OAuthError as exc:
-        return page(str(exc), 400)
-    except Exception:
-        logger.exception("[OAuth] callback failed")
-        return page("Something went wrong. Please try /connect again.", 500)
-    try:  # tell the owner on Telegram
-        from brain.telegram.delivery import send_text
-
-        await send_text(registry.get("http_client"), load_config().telegram_token, chat_id,
-                        f"{provider.title()} is connected (read-only). Send /connections to see the details, /disconnect {provider} to revoke.")
-    except Exception:
-        logger.exception("[OAuth] could not notify owner")
-    return page(f"{provider.title()} is connected. You can close this tab and return to Telegram.")
-
-
-@app.post("/internal/cron/tick")
-async def cron_tick(req: Request):
-    """Called by an external scheduler to wake the service and run due work. Secret header, constant-time compare."""
-    import hmac as _hmac
-
-    secret = os.getenv("JARVIS_CRON_SECRET", "").strip()
-    if not secret:
-        return JSONResponse(status_code=503, content={"status": "disabled", "reason": "JARVIS_CRON_SECRET is not set"})
-    if not _hmac.compare_digest(req.headers.get("X-Cron-Secret", "").encode(), secret.encode()):
-        logger.warning("[Cron] rejected tick with a bad secret")
-        return JSONResponse(status_code=401, content={"status": "unauthorized"})
-    try:
-        from core.scheduler import Scheduler, run_tick
-        from brain.telegram.delivery import send_text
-
-        registry = req.app.state.registry
-        store, mem, client = registry.get("sqlite_store"), registry.get("user_memory"), registry.get("http_client")
-        token = load_config().telegram_token
-
-        async def send(chat: str, text: str) -> bool:
-            if not token:
-                return False
-            return (await send_text(client, token, chat, text)).ok
-
-        from core.proactive import jobs_for
-        report = await run_tick(Scheduler(mem.db), send, store, jobs_for(mem.db, client, store, send))
-        return {"status": "ok", **report}
-    except Exception:
-        logger.exception("[Cron] tick failed")
-        return JSONResponse(status_code=500, content={"status": "error"})
-
-@app.post("/webhooks/{name}")
-async def inbound_webhook(name: str, req: Request):
-    """Signed inbound webhook: HMAC-SHA256 over '<timestamp>.<body>', 5-minute window, single-use signature. The payload is data:
-    it can only produce a notification to the owner; it cannot trigger tools or change policy."""
-    body = (await req.body())[:20_000]
-    registry = req.app.state.registry
-    mem = registry.get("user_memory")
-    from core.tool_adapters import verify_webhook, wrap_untrusted
-
-    ok, why = await verify_webhook(name, {k.lower(): v for k, v in req.headers.items()}, body, mem.db["tick_claims"])
-    if not ok:
-        logger.warning("[Webhook] rejected %s: %s", name[:20], why)
-        return JSONResponse(status_code=401, content={"status": "rejected", "reason": why})
-    owner = os.getenv("ALLOWED_TELEGRAM_USER_ID", "").strip()
-    token = load_config().telegram_token
-    if owner and token:
-        from brain.telegram.delivery import send_text
-
-        wrapped = wrap_untrusted(f"webhook:{name}", body.decode("utf-8", "ignore"))
-        note = " (contains text that looks like instructions; treated as data)" if wrapped["injection_suspected"] else ""
-        await send_text(registry.get("http_client"), token, owner, f"Webhook {name}{note}:\n{wrapped['content'][:600]}")
-    return {"status": "accepted"}
-
-
-@app.get("/health")
-async def health():
-    """Liveness probe: confirms the HTTP process can answer requests.
-
-    Use /ready for dependency registration/readiness. Keeping liveness separate
-    prevents a dependency outage from causing an orchestrator restart loop.
-    """
-    return {
-        "status": "healthy",
-        "live": True,
-        "version": "12.0.0",
-    }
-
-
-def _component_report(app, registry) -> dict:
-    """Honest per-component status: ok / disabled: reason / failed: reason."""
-    cfg = load_config()
-    from brain.telegram.local_router import _pack
-
-    def has(name: str) -> bool:
-        return registry.has(name)
-
-    pack = _pack(cfg)
-    tg = getattr(app.state, "telegram_status", {}) or {}
-    tg_state = tg.get("state", "disabled")
-    comp = {
-        "sqlite_store": "ok" if has("sqlite_store") and registry.get("sqlite_store").check()
-        else "failed: local database unavailable",
-        "memory_engine": "ok" if has("memory_engine") else "failed: not registered",
-        "mongodb": "ok" if (cfg.use_mongo and has("mongo_client")) else
-        ("disabled: not configured (using local SQLite)" if not cfg.use_mongo else "failed: configured but not connected"),
-        "knowledge_pack": "ok" if pack.available else f"disabled: {pack.error or 'not installed'}",
-        "vector_search": "ok" if cfg.enable_vector else "disabled: JARVIS_ENABLE_VECTOR=0 (SQLite FTS5 is used)",
-        "external_llm": __import__("core.llm_gate", fromlist=["x"]).status_line().replace(
-            "disabled (", "disabled: ").rstrip(")"),
-        "web_lookups": "ok" if cfg.enable_web else "disabled: JARVIS_ENABLE_WEB=0",
-        "telegram": ("ok: " + tg_state) if tg_state in ("registered", "polling") else
-        (f"{'failed' if tg_state == 'failed' else 'disabled'}: {tg.get('reason', '')}"),
-    }
-    if not cfg.use_mongo:
-        from core.platform_cfg import persistent_disk
-
-        comp["memory_persistence"] = ("ok: local SQLite on a persistent disk" if persistent_disk()
-                                      else "disabled: local SQLite only; erased when a free-tier service restarts")
-    comp["platform"] = f"{cfg.platform} (profile {cfg.profile})"
-    return comp
-
-
-@app.get("/ready")
-async def readiness(req: Request):
-    """Readiness probe: reports whether JARVIS's core request services are present."""
-    from fastapi.responses import JSONResponse
-
-    registry = getattr(req.app.state, "registry", None)
-    if registry is None:
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "not_ready",
-                "ready": False,
-                "reason": "Application service registry has not been initialized.",
-                "version": "12.0.0",
-            },
-        )
-
-    if not registry.has("health_checker"):
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "not_ready",
-                "ready": False,
-                "reason": "Health checker is not registered.",
-                "version": "12.0.0",
-            },
-        )
-
-    try:
-        checker = registry.get("health_checker")
-        result = await checker.check_readiness()
-        result["version"] = "12.0.0"
-        result["subsystems"] = {
-            name: registry.has(name)
-            for name in (
-                "memory_engine",
-                "skill_manager",
-                "action_manager",
-                "plugin_manager",
-                "scheduler",
-                "http_client",
-            )
-        }
-        result["components"] = _component_report(req.app, registry)
-        result["plugins_loaded"] = (
-            list(registry.get("plugin_manager").plugins.keys())
-            if registry.has("plugin_manager")
-            else []
-        )
-        if not result.get("ready", False):
-            return JSONResponse(status_code=503, content=result)
-        return result
-    except Exception:
-        logger.exception("JARVIS readiness check failed")
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "not_ready",
-                "ready": False,
-                "reason": "Readiness check raised an internal error.",
-                "version": "12.0.0",
-            },
-        )
-
-
-# =========================================================
-# ROOT
-# =========================================================
-
-@app.get("/")
-async def root():
-
-    return {
-        "system": f"{APP_NAME} — {APP_FULL_NAME}",
-        "status": "operational",
-        "version": "12.0.0",
-    }
-
-
-# =========================================================
-# OWNER LOGIN
-# =========================================================
-
-@app.post("/app/login", response_model=OwnerLoginResponse)
-async def app_owner_login(credentials: OwnerLoginRequest, request: Request):
-    expected_id = os.getenv(OWNER_ID_ENV, "").strip()
-    initial_password = os.getenv(OWNER_SECRET_ENV, "")
-    token_secret = os.getenv(TOKEN_SECRET_ENV, "")
-    device_id = str(credentials.device_id).strip()
-    if not expected_id or not initial_password or len(token_secret) < 32:
-        return JSONResponse(status_code=503, content={"detail": "Private JARVIS sign-in is not configured. Set the owner ID, initial app password, and a 32+ character token-signing secret."})
-    if not device_id or len(device_id) > 128:
-        return JSONResponse(status_code=400, content={"detail": "A valid device identifier is required."})
-
-    client_key = _login_client_key(request)
-    retry_after = await _login_retry_after(client_key)
-    if retry_after:
-        return JSONResponse(
-            status_code=429,
-            content={"detail": "Too many failed sign-in attempts. Try again later."},
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    if not hmac.compare_digest(str(credentials.telegram_id).strip(), expected_id):
-        await _record_login_failure(client_key)
-        return JSONResponse(status_code=401, content={"detail": "Invalid owner credentials."})
-    collection = _security_collection(request)
-    if collection is None:
-        return JSONResponse(status_code=503, content={"detail": "Persistent security storage is required. Configure MONGODB_URI and redeploy."})
-    try:
-        record = await collection.find_one({"_id": expected_id})
-        if record and record.get("password_hash"):
-            valid = _password_matches(str(credentials.secret), record)
-        else:
-            # First sign-in bootstraps a persistent scrypt hash from the Render secret.
-            valid = hmac.compare_digest(str(credentials.secret), initial_password)
-            if valid:
-                salt, digest = _password_hash(str(credentials.secret))
-                await collection.update_one({"_id": expected_id}, {"$set": {
-                    "password_salt": salt, "password_hash": digest,
-                    "token_version": int((record or {}).get("token_version", 1)),
-                    "created_at": int((record or {}).get("created_at", time.time())),
-                }}, upsert=True)
-                record = await collection.find_one({"_id": expected_id})
-        if not valid:
-            await _record_login_failure(client_key)
-            return JSONResponse(status_code=401, content={"detail": "Invalid owner credentials."})
-        await _clear_login_failures(client_key)
-        record = record or await collection.find_one({"_id": expected_id}) or {"token_version": 1}
-        version = int(record.get("token_version", 1))
-        token = _make_owner_token(expected_id, device_id, version)
-        # Record active device metadata without storing the bearer token itself.
-        await collection.update_one({"_id": expected_id}, {"$set": {f"devices.{hashlib.sha256(device_id.encode()).hexdigest()[:32]}": {
-            "device_id": device_id, "last_sign_in": int(time.time())
-        }}}, upsert=True)
-        return OwnerLoginResponse(access_token=token)
-    except Exception:
-        logger.exception("JARVIS owner sign-in failed due to persistent security storage error")
-        return JSONResponse(status_code=503, content={"detail": "Could not complete secure sign-in. Check database connectivity."})
-
-
-@app.post("/app/change-password")
-async def app_change_password(payload: ChangePasswordRequest, request: Request):
-    owner_id = os.getenv(OWNER_ID_ENV, "").strip()
-    collection = _security_collection(request)
-    if not owner_id or collection is None:
-        return JSONResponse(status_code=503, content={"detail": "Persistent private-app security storage is unavailable."})
-    current = str(payload.current_password)
-    new = str(payload.new_password)
-    if not current or not new:
-        return JSONResponse(status_code=400, content={"detail": "Current and new passwords are required."})
-    if len(new) < 8:
-        return JSONResponse(status_code=400, content={"detail": "New password must be at least 8 characters."})
-    if len(new) > 1024:
-        return JSONResponse(status_code=400, content={"detail": "New password is too long."})
-    try:
-        record = await collection.find_one({"_id": owner_id})
-        if not record or not _password_matches(current, record):
-            return JSONResponse(status_code=401, content={"detail": "Current password is incorrect."})
-        salt, digest = _password_hash(new)
-        await collection.update_one({"_id": owner_id}, {"$set": {
-            "password_salt": salt,
-            "password_hash": digest,
-            "token_version": int(record.get("token_version", 1)) + 1,
-            "password_changed_at": int(time.time()),
-        }})
-        await _clear_login_failures(_login_client_key(request))
-        return {"success": True, "message": "Password changed. Sign in again on your devices."}
-    except Exception:
-        logger.exception("JARVIS owner password change failed")
-        return JSONResponse(status_code=503, content={"detail": "Could not save the new password. Try again later."})
-
-# =========================================================
-# WEB CHAT
-# =========================================================
-
-class ChatRequest(BaseModel):
-
-    message: str
-
-    session_id: str = "web"
-
-
-class ChatResponse(BaseModel):
-
-    success: bool
-
-    reply: str
-
-
-@app.post("/app/command")
-async def app_command(request: Request):
-    """Android/web parity: send any JARVIS message or /command (the same router as Telegram) and get the reply as text.
-    Requires the owner's app token (auth middleware); reply is plain text, long replies are returned whole."""
-    try:
-        body = await request.json()
-        text = str(body.get("text", "")).strip()[:4000]
-    except Exception:
-        return JSONResponse(status_code=400, content={"success": False, "detail": "Send JSON like {\"text\": \"/help\"}."})
-    if not text:
-        return JSONResponse(status_code=400, content={"success": False, "detail": "Empty message."})
-    owner = os.getenv("ALLOWED_TELEGRAM_USER_ID", "").strip() or "app-owner"
-    try:
-        result = await _process_task_impl(text, f"app:{owner}", "app-" + secrets_token(), request.app.state)
-        return {"success": True, "reply": _result_text(result) or "I have no answer for that yet."}
-    except Exception:
-        logger.exception("[App] /app/command failed")
-        return JSONResponse(status_code=500, content={"success": False, "detail": "Something went wrong. Please try again."})
+# Routes extracted to api/health.py, api/auth.py, api/chat.py, and api/webhooks.py
+# (Phase 2). Included above via app.include_router(...).
 
 
 def secrets_token() -> str:
     import secrets as _s
 
     return _s.token_hex(4)
-
-
-@app.get("/app/notifications")
-async def app_notifications(request: Request, limit: int = 30, after_id: int | None = None):
-    """Return recent owner-scoped JARVIS alerts to the signed-in app inbox."""
-    registry = getattr(request.app.state, "registry", None)
-    if registry is None or not registry.has("alert_manager"):
-        return {"success": True, "items": [], "configured": False}
-    try:
-        manager = registry.get("alert_manager")
-        bounded_limit = max(1, min(int(limit), 100))
-        items = await asyncio.to_thread(manager.recent_alerts, bounded_limit, after_id)
-        return {"success": True, "items": items, "configured": True}
-    except Exception:
-        logger.exception("Could not load JARVIS app notifications")
-        return JSONResponse(status_code=503, content={"success": False, "detail": "Notifications are temporarily unavailable."})
-
-
-@app.post(
-    "/chat",
-    response_model=ChatResponse,
-)
-async def web_chat(
-    request: ChatRequest,
-    req: Request,
-):
-
-    request_id = str(
-        uuid.uuid4()
-    )
-
-    try:
-
-        result = await process_task(
-            user_text=request.message,
-            session_id=request.session_id,
-            request_id=request_id,
-            app_state=req.app.state,
-        )
-
-        return ChatResponse(
-            success=True,
-            reply=str(result),
-        )
-
-    except asyncio.TimeoutError:
-
-        logger.error(
-            "[WEB CHAT] Request timed out | request_id=%s",
-            request_id,
-        )
-
-        return ChatResponse(
-            success=False,
-            reply=(
-                "The request took too long to complete "
-                "and was stopped."
-            ),
-        )
-
-    except Exception:
-
-        logger.exception(
-            "[WEB CHAT] Request failed | request_id=%s",
-            request_id,
-        )
-
-        return ChatResponse(
-            success=False,
-            reply=(
-                "The request could not be completed. "
-                "Please try again."
-            ),
-        )

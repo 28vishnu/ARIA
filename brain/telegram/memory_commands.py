@@ -163,3 +163,51 @@ async def maybe_propose(raw: str, chat: str, mem: UserMemory) -> str | None:
         await mem.set_pending(chat, "save", sentence, sensitive=False, source="inferred")
         return f"Should I remember that? “{sentence}”. Reply yes or no. I only save what you approve."
     return None
+
+
+TYPED_HELP = ("Typed memory:\n/memory typed [kind]: list (kinds: preference, fact, project, episodic_summary, task, relationship_profile)\n"
+              "/memory typed add <kind> <text>\n/memory typed view <id>\n/memory typed edit <id> <new text>\n"
+              "/memory typed forget <id>\n/memory typed export\n/memory consolidate")
+_TYPED_WORDS = ("typed", "consolidate")
+
+
+def is_typed_command(arg: str) -> bool:
+    first = (arg or "").strip().split(" ", 1)[0].lower()
+    return first in _TYPED_WORDS
+
+
+async def typed_slash(arg: str, system) -> str:
+    """Owner commands over the canonical typed memory (view, edit, forget, export, consolidate)."""
+    from brain.memory.jarvis_memory_system import MEMORY_KINDS
+
+    parts = (arg or "").strip().split(None, 3)
+    head = parts[0].lower() if parts else ""
+    if head == "consolidate":
+        r = await system.consolidate_memories()
+        return f"Consolidated: merged {r['merged']}, removed {r['expired_removed']} expired, {r['remaining']} kept."
+    sub = parts[1].lower() if len(parts) > 1 else "list"
+    if sub in MEMORY_KINDS or sub == "list":
+        items = await system.list_memories(kind=sub if sub in MEMORY_KINDS else None, limit=30)
+        if not items:
+            return "No typed memories yet. Try /memory typed add fact <text>."
+        return "\n".join(f"{i['id']} [{i['kind']}] {i['content'][:100]}" for i in items) + "\n\n" + TYPED_HELP.splitlines()[0]
+    if sub == "export":
+        data = await system.export_memories()
+        return f"Exported {data['count']} typed memories (use GET /memory/typed/export for the full JSON)."
+    if sub == "add" and len(parts) >= 4:
+        kind = parts[2].lower()
+        if kind not in MEMORY_KINDS:
+            return f"Unknown kind '{kind}'. Kinds: {', '.join(MEMORY_KINDS)}."
+        r = await system.remember_typed(kind, parts[3], source="telegram_owner")
+        return f"Saved as {r['id']}." if r.get("success") else f"I couldn't save that ({r.get('reason')})."
+    if sub == "view" and len(parts) >= 3:
+        rec = await system.view_memory(parts[2])
+        return (f"[{rec['kind']}] {rec['content']}\nsource={rec['source']} freshness={rec['freshness']} "
+                f"confidence={rec['confidence']}") if rec else "No typed memory with that id."
+    if sub == "edit" and len(parts) >= 4:
+        r = await system.edit_memory(parts[2], parts[3])
+        return f"Updated ({r['id']})." if r.get("success") else "No typed memory with that id."
+    if sub == "forget" and len(parts) >= 3:
+        r = await system.forget_by_id(parts[2])
+        return "Forgotten." if r.get("success") else "No typed memory with that id."
+    return TYPED_HELP

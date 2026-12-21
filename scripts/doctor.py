@@ -69,6 +69,12 @@ def main() -> int:
     for n in optional:
         row(n, "unset", "optional")
     row("platform / profile", "ok", f"{cfg.platform} / {cfg.profile}")
+    from core import paths as _paths
+    _d = _paths.describe()
+    row("data directory", "ok" if _d["writable"] else "FAIL", f"{_d['data_dir']} ({_d['source']}); writable {'yes' if _d['writable'] else 'no'}; "
+        f"persistent {_d['persistent']}; free {_d['free_mb']} MB")
+    for why in _d["fallback_reasons"]:
+        row("  skipped", "info", why[:100])
     row("mode", "ok", cfg.telegram_mode)
     row("external LLM", "off" if cfg.strict_no_llm else "allowed", "ARIA_STRICT_NO_LLM")
 

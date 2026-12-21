@@ -1,3 +1,4 @@
+from core import paths as _paths
 from dataclasses import dataclass, field
 from datetime import datetime
 import uuid
@@ -47,7 +48,7 @@ class TaskManager:
 
         self.tasks = []
         self.working_memory = working_memory
-        self.storage_path = Path("data/tasks.json")
+        self.storage_path = _paths.tasks_json()
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
 
         self.load()

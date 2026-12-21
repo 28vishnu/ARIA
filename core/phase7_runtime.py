@@ -6,6 +6,7 @@ is only reported successful after Telegram confirms the send.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import asyncio
 import logging
 import os
@@ -53,7 +54,7 @@ def _registry_has(registry: Any, name: str) -> bool:
 async def initialize_phase7_runtime(registry: Any, app: Any) -> Phase7Runtime:
     """Register Phase 4 gate and start Phase 5 polling with safe callbacks."""
     repo_root = Path(__file__).resolve().parent.parent
-    workspace_base = Path(os.getenv("ARIA_ENGINEERING_WORKSPACE_DIR", "/tmp/aria-engineering-workspaces"))
+    workspace_base = _paths.engineering_workspace()
     gate = EngineeringChangeGate(
         repo_root,
         workspace_base=workspace_base,
@@ -82,7 +83,7 @@ async def initialize_phase7_runtime(registry: Any, app: Any) -> Phase7Runtime:
         logger.info("Proactive task storage connected: MongoDB database=%s collection=%s", mongo_db, mongo_collection)
     elif storage_mode == "sqlite":
         persistent_dir = os.getenv("RENDER_PERSISTENT_DIR")
-        default_db = str(Path(persistent_dir) / "aria_proactive.sqlite3") if persistent_dir else "data/aria_proactive.sqlite3"
+        default_db = str(_paths.proactive_db())
         db_path = os.getenv("ARIA_PROACTIVE_DB_PATH", default_db)
         store = ProactiveTaskStore(
             db_path,

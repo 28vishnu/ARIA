@@ -1,5 +1,5 @@
-# Render Blueprint: JARVIS on the FREE plan (512 MB RAM, 0.1 CPU, no persistent disk).
-# Secrets use sync: false, so you enter them in the dashboard. They are never stored in git.
+# Render Blueprint: JARVIS (Option A: Free Web Service + External MongoDB Atlas + S3-compatible Object Store)
+# All secrets use sync: false and must be entered in the Render dashboard. Never commit real credentials.
 services:
   - type: web
     name: jarvis
@@ -9,21 +9,50 @@ services:
     healthCheckPath: /health
     autoDeploy: false
     envVars:
-      # ---- required -------------------------------------------------------
+      # ---- required secrets -----------------------------------------------
       - key: TELEGRAM_TOKEN
         sync: false
-      - key: ALLOWED_TELEGRAM_USER_ID      # your numeric Telegram user id (the owner)
+      - key: ALLOWED_TELEGRAM_USER_ID
         sync: false
-      # ---- optional -------------------------------------------------------
-      - key: TELEGRAM_WEBHOOK_SECRET       # leave empty to use an automatic derived secret
+      - key: ARIA_APP_TOKEN_SECRET         # 32+ chars required in JARVIS_ENV=production
         sync: false
-      - key: MONGODB_URI                   # free external DB (e.g. MongoDB Atlas) so memory survives restarts
+      - key: ARIA_OWNER_TELEGRAM_ID
         sync: false
-      - key: KNOWLEDGE_PACK_URL            # GitHub Release asset URL of the knowledge pack (.db/.db.gz)
+      - key: ARIA_OWNER_APP_SECRET
+        sync: false
+      # ---- persistence & object storage -----------------------------------
+      - key: MONGODB_URI                   # MongoDB Atlas M0 free tier (aria_db)
+        sync: false
+      - key: JARVIS_STORAGE_DRIVER
+        value: local                       # set to 's3' when S3/R2/B2 credentials are configured
+      - key: JARVIS_S3_BUCKET
+        sync: false
+      - key: JARVIS_S3_ENDPOINT_URL
+        sync: false
+      - key: JARVIS_S3_ACCESS_KEY_ID
+        sync: false
+      - key: JARVIS_S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: JARVIS_S3_REGION
+        value: auto
+      # ---- optional secrets -----------------------------------------------
+      - key: TELEGRAM_WEBHOOK_SECRET       # optional; derived via HMAC from TELEGRAM_TOKEN if unset
+        sync: false
+      - key: JARVIS_CRON_SECRET
+        sync: false
+      - key: KNOWLEDGE_PACK_URL
         sync: false
       - key: KNOWLEDGE_PACK_SHA256
         sync: false
-      # ---- fixed defaults ---------------------------------------------------
+      - key: ALLOWED_ORIGINS               # comma-separated explicit CORS origins (no '*' with credentials)
+        sync: false
+      # ---- safe defaults --------------------------------------------------
+      - key: JARVIS_ENV
+        value: production
+      - key: JARVIS_SECURITY_STRICT
+        value: "1"
+      - key: JARVIS_REQUIRE_PERSISTENCE
+        value: "0"                         # set to "1" once MONGODB_URI is configured
       - key: ARIA_STRICT_NO_LLM
         value: "1"
       - key: JARVIS_ENABLE_VECTOR

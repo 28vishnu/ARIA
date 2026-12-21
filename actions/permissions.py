@@ -33,6 +33,14 @@ class PermissionManager:
             "deny"    -> reject execution
         """
 
+        # Map canonical permission levels (READ, WRITE_FILES, EXEC, NETWORK,
+        # DESTRUCTIVE, DEPLOY, CREDENTIALS) onto the existing policy decisions.
+        canonical = str(permission_level or "").strip().upper()
+        if canonical in {"READ", "WRITE_FILES", "EXEC", "NETWORK"}:
+            permission_level = "safe" if canonical == "READ" else ("confirm" if self.mode == "strict" else "safe")
+        elif canonical in {"DESTRUCTIVE", "DEPLOY", "CREDENTIALS"}:
+            permission_level = "confirm"
+
         # Reject unknown levels before applying mode-specific rules. An
         # unknown level must never be upgraded to confirmation/allow.
         if permission_level not in {"safe", "confirm", "deny"}:

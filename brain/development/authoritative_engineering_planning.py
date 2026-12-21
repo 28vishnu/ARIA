@@ -5,6 +5,7 @@ the AuthoritativeEngineeringOrchestrator as the single lifecycle owner.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import inspect
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ class AuthoritativeRepositoryContext:
         self.repository_engine = repository_engine
 
     def inspect(self, repository_path: str | None = None) -> dict[str, Any]:
-        path = str(repository_path or os.getcwd())
+        path = str(repository_path or str(_paths.repository_root()))
         engine = self.repository_engine
         if engine is None:
             return {"success": False, "error": "No repository engine is connected.", "repository_path": path}

@@ -4,6 +4,9 @@ services:
   jarvis:
     build: { context: ../.., dockerfile: Dockerfile }
     restart: unless-stopped
+    user: "10001:10001"             # same non-root user as the image; ./persist must be owned by it (setup.sh does this)
+    read_only: true                 # root filesystem is read-only; state lives in /data and /tmp
+    tmpfs: ["/tmp"]
     environment:
       JARVIS_PLATFORM: oracle
       JARVIS_DATA_DIR: /data

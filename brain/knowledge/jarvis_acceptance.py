@@ -6,7 +6,7 @@ configured local corpus can be inspected.
 
 Usage:
   python -m brain.knowledge.jarvis_acceptance
-  python -m brain.knowledge.jarvis_acceptance --db /var/data/aria_open_knowledge.sqlite3 --json
+  python -m brain.knowledge.jarvis_acceptance --db <data dir>/aria_open_knowledge.sqlite3 --json
   python -m brain.knowledge.jarvis_acceptance --db data/aria_open_knowledge.sqlite3 --strict
 
 Exit codes: 0 = all required checks passed; 1 = required checks failed.

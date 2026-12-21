@@ -56,7 +56,11 @@ MIGRATIONS: list[tuple[int, str, str]] = [
 class SqliteStore:
     """Thread-safe wrapper around one SQLite connection (WAL)."""
 
-    def __init__(self, path: str | Path = "data/jarvis.db") -> None:
+    def __init__(self, path: str | Path | None = None) -> None:
+        if path is None:
+            from core import paths as _p
+
+            path = _p.state_db()
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)

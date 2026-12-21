@@ -88,6 +88,15 @@ def build_seed(dest: Path) -> None:
         raise SystemExit("FATAL: could not build the bundled seed knowledge pack")
 
 
+def _write_manifest_best_effort(dest: Path) -> None:
+    try:
+        sys.path.insert(0, str(ROOT))
+        from brain.knowledge.pack_manifest import write_manifest
+        write_manifest(dest)
+    except Exception as exc:
+        print(f"[knowledge] WARNING: manifest not written ({exc.__class__.__name__})")
+
+
 def main() -> int:
     url = os.getenv("KNOWLEDGE_PACK_URL", "").strip()
     sha = os.getenv("KNOWLEDGE_PACK_SHA256", "").strip()
@@ -97,6 +106,7 @@ def main() -> int:
     if url:
         try:
             install_from_url(url, sha, DEST)
+            _write_manifest_best_effort(DEST)
             print(f"[knowledge] installed pack from URL ({DEST.stat().st_size / 1e6:.1f} MB)")
             return 0
         except Exception as exc:
@@ -106,6 +116,7 @@ def main() -> int:
     print("[knowledge] FALLING BACK to the small bundled SEED pack (62 articles). "
           "Set KNOWLEDGE_PACK_URL for the full pack.")
     build_seed(DEST)
+    _write_manifest_best_effort(DEST)
     print(f"[knowledge] seed pack ready at {DEST}")
     return 0
 

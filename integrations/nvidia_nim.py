@@ -42,10 +42,11 @@ def _truthy(value: str | None) -> bool:
 def cloud_inference_allowed(
     env: dict[str, str] | None = None,
 ) -> bool:
-    """Fail closed: strict no-LLM mode overrides cloud opt-in."""
-    values = env if env is not None else os.environ
+    """Fail closed: strict no-LLM mode / JARVIS_LLM_MODE=off|local_only overrides cloud opt-in."""
+    from brain.llm.router_v2 import resolve_llm_mode
 
-    if _truthy(values.get("ARIA_STRICT_NO_LLM", "1")):
+    values = env if env is not None else os.environ
+    if resolve_llm_mode(dict(values)) in {"off", "local_only"}:
         return False
 
     return _truthy(values.get("ARIA_ALLOW_CLOUD_LLM"))
@@ -108,6 +109,20 @@ def _owner_required(request: Request) -> None:
 async def ai_provider_status(request: Request) -> dict[str, Any]:
     _owner_required(request)
     return {"providers": {"nvidia_nim": provider_status()}}
+
+
+def _resolve_router_v2(request: Request):
+    from brain.llm.router_v2 import RouterV2
+
+    app = getattr(request, "app", None)
+    state = getattr(app, "state", None)
+    registry = getattr(state, "registry", None)
+    if registry is not None and hasattr(registry, "has") and registry.has("llm_router"):
+        llm_router = registry.get("llm_router")
+        shared_v2 = getattr(llm_router, "v2", None)
+        if shared_v2 is not None:
+            return shared_v2
+    return RouterV2()
 
 
 @router.post("/ai/providers/nvidia/chat")
@@ -176,6 +191,15 @@ async def nvidia_chat(
     }
 
     started = time.monotonic()
+
+    from brain.llm.router_v2 import LLMCallRecord, resolve_llm_mode
+
+    mode = resolve_llm_mode()
+    v2 = _resolve_router_v2(request)
+    if mode == "budgeted":
+        allowed, why = await v2.budget.check_allowed_async("nvidia", "chat")
+        if not allowed:
+            raise HTTPException(status_code=429, detail=f"NVIDIA inference blocked by budget policy ({why}).")
 
     try:
         async with httpx.AsyncClient(
@@ -246,6 +270,20 @@ async def nvidia_chat(
         result.get("usage")
         if isinstance(result.get("usage"), dict)
         else {}
+    )
+    total_tokens = int(usage.get("total_tokens") or 0)
+    await v2.budget.record("nvidia", "chat", total_tokens)
+    v2.records.append(
+        LLMCallRecord(
+            provider="nvidia",
+            model=model,
+            task_class="chat",
+            tokens=total_tokens,
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            estimated_cost_usd=0.0,
+            cache_hit=False,
+            outcome="ok",
+        )
     )
 
     return {

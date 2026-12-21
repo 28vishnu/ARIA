@@ -64,6 +64,9 @@ def _pack(cfg: Any):
     return get_pack(str(path))
 
 
+_FALLBACK_MEMSYS = None
+
+
 class LocalRouter:
     async def route(self, text: str, chat_id: str, store: Any, app_state: Any = None) -> str | None:
         raw = (text or "").strip()
@@ -78,7 +81,19 @@ class LocalRouter:
             if name == "memory":
                 if mem is None:
                     return "My memory store isn't available right now."
+                if memory_commands.is_typed_command(m.group(2) or ""):
+                    return await memory_commands.typed_slash(m.group(2) or "", self._memory_system(app_state))
                 return await memory_commands.slash(m.group(2) or "", chat_id, mem)
+            if name in ("events", "rules", "monitor"):
+                if mem is None or store is None:
+                    return "This needs the memory store, which isn't available."
+                from brain.telegram import event_commands
+
+                reg = getattr(app_state, "registry", None)
+                client = reg.get("http_client") if reg is not None and reg.has("http_client") else None
+                return await event_commands.handle(name, (m.group(2) or "").strip(), chat_id, mem.db, store, client)
+            if name == "research":
+                return await self._research_cmd((m.group(2) or "").strip(), app_state)
             if name == "osint":
                 return await self._osint_cmd((m.group(2) or "").strip(), chat_id, store, mem, app_state)
             if name in ("review", "trace", "snippet", "scaffold", "repo", "sandbox"):
@@ -714,6 +729,29 @@ class LocalRouter:
                 + ("Kill switch: ENGAGED, send /resume." if ks else "Kill switch: off."))
 
     @staticmethod
+    def _memory_system(app_state: Any):
+        registry = getattr(app_state, "registry", None)
+        if registry is not None and registry.has("jarvis_memory_system"):
+            return registry.get("jarvis_memory_system")
+        from api.memory_research import JarvisMemorySystem  # standalone typed store fallback
+        global _FALLBACK_MEMSYS
+        if _FALLBACK_MEMSYS is None:
+            _FALLBACK_MEMSYS = JarvisMemorySystem()
+        return _FALLBACK_MEMSYS
+
+    @staticmethod
+    async def _research_cmd(query: str, app_state: Any) -> str:
+        if not query:
+            return "Usage: /research <question>. Needs JARVIS_ENABLE_WEB=1 and a search provider key."
+        from brain.research.web_research import get_research_service
+
+        out = await get_research_service().research(query)
+        lines = [f"[{out.evidence_label}] {out.answer}"]
+        for i, src in enumerate(out.sources, 1):
+            lines.append(f"[{i}] {src.title} - {src.url}")
+        return "\n".join(lines)
+
+    @staticmethod
     def _memory(store: Any, app_state: Any):
         """The registered UserMemory (external DB when configured), else one on the local SQLite store."""
         registry = getattr(app_state, "registry", None)
@@ -764,7 +802,16 @@ class LocalRouter:
         g = MEMORY_GUARD.status()
         lines.append(f"- Memory: {g['rss_mb']:.0f} MB used (limit {g['hard_mb']:.0f}); caches {g['cache_bytes'] // 1024} KB")
         lines.append(f"- MongoDB: {'enabled' if cfg.use_mongo else 'disabled (using local SQLite)'}")
-        lines.append(f"- Live web lookups: {'enabled' if cfg.enable_web else 'disabled'}")
+        from core import paths as _paths
+
+        d = _paths.describe()
+        lines.append(f"- Data directory: {d['data_dir']} ({d['source']}; writable {'yes' if d['writable'] else 'no'}; "
+                     f"persistent {d['persistent']}; free {d['free_mb']} MB)")
+        if d["ephemeral_notice"]:
+            lines.append("  Note: this storage may not survive restarts, so saved memory and reminders can be lost "
+                         "(use an external database or a persistent disk).")
+        lines.append(f"- Platform: {cfg.platform}")
+        lines.append(f"- Web fallback for questions: {'on (rate-limited, never shown raw)' if cfg.enable_web else 'off'}")
         st = _pack(cfg).stats()
         lines.append(f"- Knowledge pack: {st['docs']} articles ({st.get('tier', '?')} tier)" if st.get("available")
                      else "- Knowledge pack: not installed")

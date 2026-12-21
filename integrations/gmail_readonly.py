@@ -6,6 +6,7 @@ labels, deletes, or marks messages read.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import hashlib
 import hmac
 import json
@@ -58,7 +59,7 @@ async def _gmail_telegram_notifier(message: str) -> bool:
 
 
 def _db_path() -> str:
-    return os.getenv("ARIA_ALERT_DB_PATH", "./aria_data/alerts.sqlite3")
+    return str(_paths.alerts_db())
 
 
 def _fernet() -> Fernet:

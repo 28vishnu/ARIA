@@ -175,6 +175,7 @@ def test_require_local_full_gives_honest_message():
 
 def test_feature_table_explains_why(monkeypatch):
     monkeypatch.setenv("JARVIS_PROFILE", "render-free")
+    monkeypatch.setenv("JARVIS_PLATFORM", "render")        # ephemeral-disk host (persistence message is platform based)
     feats = {f.name: f for f in prof.features(load_config())}
     assert feats["code execution (sandbox)"].enabled is False and "local-full" in feats["code execution (sandbox)"].reason
     assert feats["external AI"].enabled is False and "ARIA_STRICT_NO_LLM" in feats["external AI"].reason

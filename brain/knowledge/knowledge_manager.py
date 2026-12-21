@@ -1,3 +1,4 @@
+from core import paths as _paths
 from typing import Optional, Dict, Any, List
 from datetime import datetime, timezone
 import logging
@@ -1009,10 +1010,7 @@ class KnowledgeManager:
         UDP was missed during a Wikimedia rate limit, ARIA retries only the
         missing topic instead of treating the first partial result as complete.
         """
-        db_path = os.environ.get(
-            "ARIA_OPEN_KNOWLEDGE_DB",
-            "data/aria_open_knowledge.sqlite3",
-        )
+        db_path = str(_paths.open_knowledge_db())
 
         try:
             results = await asyncio.to_thread(
@@ -1305,7 +1303,7 @@ class KnowledgeManager:
         This method never creates a database or tables. It is deliberately
         fail-closed: absent schema, missing DB, or SQL errors yield no evidence.
         """
-        db_value = os.environ.get("ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3")
+        db_value = str(_paths.open_knowledge_db())
         db_path = Path(db_value).expanduser()
         if not db_path.is_file():
             return []
@@ -2561,10 +2559,7 @@ class KnowledgeManager:
             except Exception:
                 logger.exception("[KnowledgeBrain] Academic retrieval setup failed; continuing with configured sources.")
 
-        db_path = os.environ.get(
-            "ARIA_OPEN_KNOWLEDGE_DB",
-            "data/aria_open_knowledge.sqlite3",
-        )
+        db_path = str(_paths.open_knowledge_db())
         topic = topic_from_question(question)
         online: List[Dict[str, Any]] = []
         searches = [self.search_web(question)]

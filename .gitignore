@@ -29,3 +29,9 @@ uvicorn_*.txt
 android/.gradle/
 android/app/build/
 dist/
+
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite3
+.env

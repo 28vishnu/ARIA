@@ -9,6 +9,7 @@ This module never creates a database, imports records, or changes existing data.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import argparse
 import json
 import os
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-DEFAULT_DB = os.environ.get("ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3")
+DEFAULT_DB = str(_paths.open_knowledge_db())
 
 
 def inspect_corpus(db_path: str | os.PathLike[str]) -> dict[str, Any]:

@@ -5,6 +5,7 @@ contacts external services, changes the database, or deploys the application.
 """
 from __future__ import annotations
 
+from core import paths as _paths
 import argparse
 import os
 from dataclasses import dataclass
@@ -49,7 +50,7 @@ def audit_environment(env: Optional[Mapping[str, str]] = None) -> list[Check]:
     else:
         checks.append(Check("HTTP port", "WARN", "PORT is unset; the application may use its default port."))
 
-    db_path = str(values.get("ARIA_OPEN_KNOWLEDGE_DB", "data/aria_open_knowledge.sqlite3")).strip()
+    db_path = str((values.get("ARIA_OPEN_KNOWLEDGE_DB") or str(_paths.open_knowledge_db()))).strip()
     if db_path:
         checks.append(Check("Knowledge database path", "PASS", "A database path is configured or the application default will be used."))
     else:

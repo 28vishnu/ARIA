@@ -49,9 +49,12 @@ class CodeGenerationRouter:
         timeout: float | None = None,
         max_input_chars: int | None = None,
         allow_fallback: bool | None = None,
+        router_v2: Any | None = None,
     ) -> None:
+        from brain.llm.router_v2 import resolve_llm_mode
+
         self.config = config
-        self.strict_no_llm = os.getenv("ARIA_STRICT_NO_LLM", "1").strip().lower() not in {"0", "false", "no", "off"}
+        self.strict_no_llm = resolve_llm_mode() == "off"
         self.provider = self._normalize_provider(
             provider or os.getenv("ARIA_CODEGEN_PROVIDER", self.DEFAULT_PROVIDER)
         )
@@ -77,7 +80,15 @@ class CodeGenerationRouter:
         )
 
         self.local_model = LocalCodeModel()
+        self.router_v2 = router_v2
         self._providers = self._build_provider_order()
+
+    def _get_router_v2(self) -> Any:
+        if self.router_v2 is not None:
+            return self.router_v2
+        from brain.llm.router_v2 import RouterV2
+
+        return RouterV2()
 
         logger.info(
             "[Phase1][CodeGenerationRouter] Initialized | provider=%s | fallback=%s | max_input_chars=%s",
@@ -240,36 +251,22 @@ class CodeGenerationRouter:
         if not key:
             raise RuntimeError(f"{provider} API key is not configured")
 
-        urls = {
-            "groq": "https://api.groq.com/openai/v1/chat/completions",
-            "mistral": "https://api.mistral.ai/v1/chat/completions",
-            "openrouter": "https://openrouter.ai/api/v1/chat/completions",
-        }
-        headers = {
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        }
-        if provider == "openrouter":
-            headers["HTTP-Referer"] = os.getenv("ARIA_CODEGEN_REFERER", "https://aria.local")
-            headers["X-Title"] = "ARIA Code Generation"
+        from brain.llm.router_v2 import RouterV2, resolve_llm_mode
 
-        payload = {
-            "model": self._model(provider),
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
-
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            response = await client.post(urls[provider], headers=headers, json=payload)
-            text = response.text[:4000]
-            if response.status_code >= 400:
-                raise RuntimeError(f"{provider} HTTP {response.status_code}: {text}")
-            try:
-                data = response.json()
-            except Exception as exc:
-                raise RuntimeError(f"{provider} returned invalid JSON: {text}") from exc
-            return self._extract_openai_content(data)
+        if self.strict_no_llm or resolve_llm_mode() == "off":
+            raise RuntimeError("CodeGenerationRouter blocked: ARIA_STRICT_NO_LLM / JARVIS_LLM_MODE=off.")
+        v2 = self._get_router_v2()
+        res = await v2.complete(
+            messages,
+            task_class="code",
+            temperature=temperature,
+            max_tokens=max_tokens,
+            preferred_provider=self.provider,
+            timeout=self.timeout,
+        )
+        if res.ok:
+            return res.content
+        raise RuntimeError(f"CodeGenerationRouter failed: {res.error_reason}")
 
     async def _chat_local(
         self,
@@ -277,6 +274,21 @@ class CodeGenerationRouter:
         temperature: float,
         max_tokens: int,
     ) -> str:
+        from brain.llm.router_v2 import RouterV2, resolve_llm_mode
+
+        if self.strict_no_llm or resolve_llm_mode() == "off":
+            raise RuntimeError("CodeGenerationRouter blocked: ARIA_STRICT_NO_LLM / JARVIS_LLM_MODE=off.")
+        v2 = self._get_router_v2()
+        res = await v2.complete(
+            messages,
+            task_class="code",
+            temperature=temperature,
+            max_tokens=max_tokens,
+            preferred_provider=self.provider,
+            timeout=self.timeout,
+        )
+        if res.ok:
+            return res.content
         return await self.local_model.chat(
             messages,
             temperature=temperature,
@@ -289,36 +301,22 @@ class CodeGenerationRouter:
         temperature: float,
         max_tokens: int,
     ) -> str:
-        key = self._api_key("gemini")
-        if not key:
-            raise RuntimeError("gemini API key is not configured")
+        from brain.llm.router_v2 import RouterV2, resolve_llm_mode
 
-        try:
-            from google import genai
-        except ImportError as exc:
-            raise RuntimeError("google-genai package is not installed") from exc
-
-        prompt = "\n\n".join(
-            f"{item['role'].upper()}: {item['content']}"
-            for item in messages
+        if self.strict_no_llm or resolve_llm_mode() == "off":
+            raise RuntimeError("CodeGenerationRouter blocked: ARIA_STRICT_NO_LLM / JARVIS_LLM_MODE=off.")
+        v2 = self._get_router_v2()
+        res = await v2.complete(
+            messages,
+            task_class="code",
+            temperature=temperature,
+            max_tokens=max_tokens,
+            preferred_provider="gemini",
+            timeout=self.timeout,
         )
-        client = genai.Client(api_key=key)
-
-        def _call() -> str:
-            result = client.models.generate_content(
-                model=self._model("gemini"),
-                contents=prompt,
-                config={
-                    "temperature": temperature,
-                    "max_output_tokens": max_tokens,
-                },
-            )
-            content = getattr(result, "text", None)
-            if not content:
-                raise RuntimeError("Gemini returned empty content")
-            return str(content).strip()
-
-        return await asyncio.to_thread(_call)
+        if res.ok:
+            return res.content
+        raise RuntimeError(f"CodeGenerationRouter gemini failed: {res.error_reason}")
 
     async def chat(
         self,
