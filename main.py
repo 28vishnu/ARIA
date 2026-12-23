@@ -2183,6 +2183,13 @@ async def _transcribe_telegram_voice(
                     else "unknown error"
                 ),
             )
+            # Phase 8: free offline fallback (PocketSphinx) when no provider is configured.
+            from multimodal.voice.local_voice import LocalSTT
+
+            local = await LocalSTT().transcribe(audio_bytes)
+            if local.ok:
+                logger.info("[Telegram][Voice] Local offline STT used (approximate).")
+                return local.text
             return None
 
         transcript = str(
@@ -2695,6 +2702,22 @@ async def process_telegram_update(
         _typing = asyncio.create_task(send_typing(http_client, token, chat_id))
         _refusal_tasks.add(_typing)
         _typing.add_done_callback(_refusal_tasks.discard)
+
+        # -----------------------------------------------------
+        # PHASE 8: PHOTO / DOCUMENT / VIDEO / /say  (local perception)
+        # -----------------------------------------------------
+        try:
+            from multimodal.telegram_media import handle_update as _handle_media
+
+            if await _handle_media(
+                msg,
+                http_client=http_client,
+                token=token,
+                store=registry.get("sqlite_store") if registry.has("sqlite_store") else None,
+            ):
+                return {"status": "media_handled"}
+        except Exception:
+            logger.exception("[Telegram][Media] media handler failed; continuing with the text pipeline")
 
         # -----------------------------------------------------
         # VOICE / AUDIO → TEXT

@@ -31,7 +31,7 @@ _RECALL = re.compile(
 
 HELP_TEXT = (
     "I'm JARVIS. I work from deterministic maths and my local knowledge base, with no external AI needed.\n\n"
-    "Commands: /start, /help, /status, /sources, /memory, /level, /clear (forget this chat's context), /stop.\n"
+    "Commands: /start, /help, /status, /sources, /memory, /level, /plan, /lessons, /clear (forget this chat's context), /stop.\n"
     "Try: 2+2*5, determinant of [[1,2],[3,4]], solve x^2-5x+6=0, derivative of x^3, "
     "mean of 1,2,3, convert 10 km to mi, is 97 prime, truth table for p and q, "
     "or ask a question like \"What is binary search?\". Try \"quiz me on binary search\" or \"teach me recursion\". "
@@ -92,6 +92,14 @@ class LocalRouter:
                 reg = getattr(app_state, "registry", None)
                 client = reg.get("http_client") if reg is not None and reg.has("http_client") else None
                 return await event_commands.handle(name, (m.group(2) or "").strip(), chat_id, mem.db, store, client)
+            if name in ("enroll", "verify", "identity", "vault", "doc", "perception"):
+                from brain.telegram import identity_commands
+
+                return await identity_commands.handle(name, (m.group(2) or "").strip(), chat_id, chat_id, store)
+            if name == "plan":
+                return await self._plan_goal((m.group(2) or "").strip(), chat_id, store, app_state, explicit=True) or ""
+            if name == "lessons":
+                return self._lessons_cmd((m.group(2) or "").strip(), chat_id, store)
             if name == "research":
                 return await self._research_cmd((m.group(2) or "").strip(), app_state)
             if name == "osint":
@@ -195,6 +203,14 @@ class LocalRouter:
         study = tutor.topic_of(raw)
         if study is not None:
             return prefix + await self._study(study, chat_id, store)
+        if store is not None:
+            corrected = self._maybe_correction(raw, chat_id, store)
+            if corrected:
+                return prefix + corrected
+            if len(raw) <= 600 and self._looks_multistep(raw):
+                planned = await self._plan_goal(raw, chat_id, store, app_state, explicit=False)
+                if planned:
+                    return prefix + planned
         text_for_math = raw
         if store is not None:
             resolved = dialogue.resolve_math_followup(raw, store.kv_get(f"last_math:{chat_id}"))
@@ -632,6 +648,90 @@ class LocalRouter:
             await self._send_approval(t, app_state, store)
             return f"Dry-run OK (predicted state {pred['state']}). Approval needed: I've sent Approve/Deny buttons."
         return runner.summary(t)
+
+    @staticmethod
+    def _looks_multistep(raw: str) -> bool:
+        """Cheap, side-effect-free check: every sub-goal of a compound request is plannable (>= 2 steps)."""
+        from core.planner import plan_goal
+
+        res = plan_goal(raw)
+        return len(res.subgoals) >= 2 and not res.unplanned and len(res.steps) >= 2
+
+    @staticmethod
+    def _progress_sender(chat_id: str, app_state: Any):
+        from brain.telegram.delivery import send_text
+        from core.configuration import load_config
+
+        reg = getattr(app_state, "registry", None)
+        token = load_config().telegram_token
+        if reg is None or not reg.has("http_client") or not token:
+            return None
+
+        async def send(text: str) -> None:
+            await send_text(reg.get("http_client"), token, chat_id, text)
+
+        return send
+
+    async def _plan_goal(self, goal: str, chat_id: str, store: Any, app_state: Any, explicit: bool) -> str | None:
+        """Plan and (if autonomy allows) run a multi-step goal. Returns None only for non-explicit non-matches."""
+        from core.agents import AgentOrchestrator
+        from core.builtin_tools import register_builtin
+        from core.governance import Governance
+
+        if store is None:
+            return "Planning needs the local database, which isn't available." if explicit else None
+        if not goal:
+            return "Tell me the goal, for example: /plan research binary search, then compare stack and queue"
+        if Governance(store).kill_state():
+            return "The kill switch is engaged, so I won't plan or run anything. Send /resume first."
+        try:
+            register_builtin()
+            orch = AgentOrchestrator(store)
+            t, err = orch.prepare_goal(chat_id, goal)
+            if t is None:
+                return err if explicit else None
+            store.kv_set(f"last_task:{chat_id}", t["id"])
+            progress = self._progress_sender(chat_id, app_state) if len(t["steps"]) >= 3 else None
+            state, payload = await orch.start(t, progress=progress)
+            if state == "done":
+                return payload
+            await self._send_approval({**t, "approval_id": payload}, app_state, store)
+            return orch.plan_text(t) + "\n\nThis plan needs your approval before anything runs. I've sent Approve/Deny buttons."
+        except Exception:
+            logger.exception("[Plan] failed for chat %s", chat_id)
+            return "I hit a problem while planning that, so nothing was run. You can try /plan again or split it into smaller steps."
+
+    @staticmethod
+    def _maybe_correction(raw: str, chat_id: str, store: Any) -> str | None:
+        m = re.match(r"^\s*(?:no[,.]?\s+)?(?:that(?:'s| is| was) (?:wrong|incorrect|not right)|correction|actually)\s*[:,\-]\s*(.+)$", raw, re.I | re.S)
+        last = store.kv_get(f"last_task:{chat_id}")
+        if not m or not last:
+            return None
+        from core.workflow_learning import WorkflowLearning
+
+        rec = WorkflowLearning(store).add_correction(chat_id, m.group(1).strip(), last)
+        return (f"Thanks, I've noted that against task {last}. I'm treating it as what you told me, not as a verified fact, "
+                f"so I'll flag it in future plans rather than relying on it. ({rec['id']})")
+
+    @staticmethod
+    def _lessons_cmd(arg: str, chat_id: str, store: Any) -> str:
+        if store is None:
+            return "Learning notes need the local database."
+        from core.workflow_learning import WorkflowLearning
+
+        wl = WorkflowLearning(store)
+        if arg.lower().startswith("correct "):
+            rec = wl.add_correction(chat_id, arg[8:].strip(), store.kv_get(f"last_task:{chat_id}") or "")
+            return f"Noted ({rec['id']}) as your statement, not a verified fact."
+        st = wl.stats()
+        lines = [f"What I've learned from verified task outcomes: {st['lessons']} step pattern(s), {st['verified_ok']} passed, "
+                 f"{st['failures']} failed, {st['preferred_args']} with better arguments remembered."]
+        lines += [f"⚠ {w}" for w in st["warnings"]]
+        corr = wl.corrections(chat_id)[-5:]
+        if corr:
+            lines.append("Your corrections (owner-stated, unverified):\n" + "\n".join(f"• {c['text']}" for c in corr))
+        lines.append("I only learn from results that passed their checks; I never train a model.")
+        return "\n".join(lines)
 
     async def _agent_cmd(self, name: str, arg: str, chat_id: str, store: Any, app_state: Any) -> str:
         from core.agents import AGENTS, AgentOrchestrator

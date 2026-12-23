@@ -23,4 +23,17 @@ Date: 2026-12-19 (Phase 2 — flagged only, NOT fixed in this refactor phase)
 | KI-017 | Medium | `core/event_engine.py`, `core/monitors.py` | Monitors poll on the cron tick (default every 15 min on the Render free tier), so they are not real-time and cannot run while the service is asleep and nothing pings it. | Phase 10 |
 | KI-018 | Low | document-store claims | Dedupe/claim uses read-then-insert; safe on one instance, not proven under concurrent multi-instance writers. | Phase 10 |
 | KI-009 | Open | `/ready` | `durable_job_queue_available` is unchanged by Phase 6; the engine has its own durable collections and does not use `DurableJobQueue`. | Phase 10 |
+| KI-019 | Medium | `core/planner.py` | Planning is rule-based and recognises only research / compare / calculate / chained arithmetic / memory list / email / calendar / explicit `use tool`. Anything else is refused with an explanation, not guessed. LLM-assisted planning (when a provider is configured) is not implemented. | Phase 10 |
+| KI-020 | Low | `core/tasks.py` | Independent steps run sequentially in listed order (no parallelism), by design for the free tier. | Phase 10 |
+| KI-021 | Medium | Telegram | Conversational flows are verified only with a mocked Bot API. No live Telegram test has been run. | Phase 10 |
+| KI-022 | Low | `core/workflow_learning.py` | Learning is per exact tool+arguments; it does not generalise across similar goals. Owner corrections are never verified automatically. | Phase 10 |
+| KI-023 | High | `core/identity.py` | No liveness detection: a photo or screen of the owner can pass face verification. Mitigated by design (restricted vault also needs a passphrase; approvals never relax), not solved. | Phase 10 |
+| KI-024 | High | iris | Iris recognition is NOT implemented (needs NIR hardware + vetted algorithm). Reported as unavailable. | Not planned without hardware |
+| KI-025 | Medium | `multimodal/voice` | Offline STT (PocketSphinx) is weak (23% WER on clear human speech, 40-80% word loss on compressed/synthetic voice). Provider STT should be configured for real use. | Phase 10 (provider layer) |
+| KI-026 | Medium | voice | Wake word tested only on synthetic voices; no real person or microphone. Live hands-free loop (`HandsFreeSession` over a real mic) is unverified. | Phase 10 |
+| KI-027 | Medium | deployment | Engines measured only on x86_64 Linux. Oracle Ampere (aarch64) and Windows unverified; `dlib-bin` may need compiling. Peak 350-450 MB per heavy engine. | Phase 10 |
+| KI-028 | Medium | identity tests | Face tests use public-domain portraits, not consenting private individuals; accuracy on the owner's own photos, varied lighting and glasses is unmeasured. | Owner to test after enrolling |
+| KI-029 | Low | identity | A lockout can also be triggered by an attacker (temporary denial of face verification for the owner). | Phase 10 |
+| KI-030 | Low | perception | No scene captioning; OCR is English/printed text only; video analysis samples 6 frames; optional Gemini vision untested. | Phase 10 |
+| KI-031 | Low | Telegram | Telegram media flow verified with a mocked Bot API serving real bytes; not live. Passphrases typed in `/vault` messages stay in chat history (delete them). | Owner live test |
 

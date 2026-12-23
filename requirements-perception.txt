@@ -1,0 +1,18 @@
+# Phase 8 OPTIONAL perception/voice/identity engines. The core ARIA app runs without any of these (features report
+# "not installed" instead of failing). Verified on Linux x86_64, Python 3.12. NOT verified on aarch64 or Windows.
+# System packages (Ubuntu/Debian): apt-get install -y tesseract-ocr espeak-ng ffmpeg
+pillow==13.0.0
+numpy
+opencv-python-headless
+pytesseract
+pypdf
+pypdfium2
+python-docx
+soundfile
+pocketsphinx
+openwakeword
+onnxruntime
+dlib-bin
+face_recognition --no-deps
+face_recognition_models @ git+https://github.com/ageitgey/face_recognition_models
+setuptools<81        # face_recognition_models still imports pkg_resources

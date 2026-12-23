@@ -115,12 +115,36 @@ class TaskRunner:
         return t
 
     # ---- execution
-    async def run(self, tid: str, approval_id: str = "") -> dict:
+    @staticmethod
+    def _slim(output: Any) -> dict:
+        """Keep only small scalar fields of a step output for later {{sN.key}} binding."""
+        if not isinstance(output, dict):
+            return {"value": str(output)[:300]} if isinstance(output, (str, int, float)) else {}
+        return {k: (v[:300] if isinstance(v, str) else v) for k, v in output.items() if isinstance(v, (str, int, float, bool))}
+
+    async def _say(self, progress: Any, text: str) -> None:
+        if progress is not None:
+            try:
+                await progress(text)
+            except Exception:
+                logger.debug("[Tasks] progress callback failed", exc_info=True)
+
+    async def run(self, tid: str, approval_id: str = "", progress: Any = None) -> dict:
+        """Run (or resume) a task. Plans with ``dag`` set continue past a failed step: its dependents are skipped,
+        independent steps still run, and the result is ``done`` / ``partial`` / ``failed`` honestly."""
+        from core.planner import resolve_args
+
         t = self.get(tid)
         gov = Governance(self.store)
-        if t is None or t["status"] in ("done", "failed", "stopped", "cancelled"):
+        if t is None or t["status"] in ("done", "failed", "partial", "stopped", "cancelled"):
             return t or {}
         t["status"] = "running"
+        dag = bool(t.get("dag"))
+        t.setdefault("outputs", {})
+        t.setdefault("step_status", {})
+        t.setdefault("step_log", [])
+        t.setdefault("errors", [])
+        total = len(t["steps"])
         steps_run = 0
         while t["i"] < len(t["steps"]):
             if gov.kill_state():
@@ -133,6 +157,16 @@ class TaskRunner:
                 t["status"], t["error"] = "failed", "time budget exceeded"
                 break
             step = t["steps"][t["i"]]
+            sid = step.get("id") or str(t["i"])
+            bad = [d for d in step.get("depends_on", []) if t["step_status"].get(d) != "ok"]
+            if bad:
+                t["step_status"][sid] = "skipped"
+                t["results"].append({"label": step["label"], "text": f"Skipped: it needs {', '.join(bad)}, which didn't succeed."})
+                t["step_log"].append({"id": sid, "tool": step["tool"], "args": step["args"], "status": "skipped"})
+                t["i"] += 1
+                t["retries"] = 0
+                await self._say(progress, f"Step {t['i']}/{total} skipped: {step['label']}")
+                continue
             sig = step["tool"] + json.dumps(step["args"], sort_keys=True, default=str)
             t.setdefault("sigs", []).append(sig)
             if t["sigs"].count(sig) > 3 and t["retries"] == 0:        # runaway/loop detection
@@ -140,38 +174,78 @@ class TaskRunner:
                 break
             args = step["args"] if t["retries"] == 0 else (step["alt_args"][t["retries"] - 1]
                                                            if t["retries"] <= len(step["alt_args"]) else step["args"])
+            try:
+                call_args = resolve_args(args, t["outputs"])
+            except KeyError as exc:
+                t["step_status"][sid] = "failed"
+                t["errors"].append(f"{step['label']}: the earlier result it needs ({exc.args[0]}) wasn't available")
+                t["step_log"].append({"id": sid, "tool": step["tool"], "args": step["args"], "status": "failed",
+                                      "reason": "missing input from an earlier step"})
+                t["i"] += 1
+                t["retries"] = 0
+                continue
             # An owner-approved plan counts as the owner's yes for its read/low steps; medium/high risk and dangerous
             # tags (decide() still returns "approve" for the "user" initiator) get their own approval.
-            ctx = ToolContext(self.store, t["chat_id"], "user" if t.get("plan_approved") else t["initiator"], t["subject"],
+            subject = f"agent:{step['agent']}" if step.get("agent") else t["subject"]
+            ctx = ToolContext(self.store, t["chat_id"], "user" if t.get("plan_approved") else t["initiator"], subject,
                               approval_id=approval_id)
             approval_id = ""
-            res: RunResult = await run_tool(step["tool"], args, ctx, self.registry)
+            res: RunResult = await run_tool(step["tool"], call_args, ctx, self.registry)
             steps_run += 1
             if res.status == "needs_approval":
                 t["status"], t["approval_id"] = "awaiting_approval", res.approval_id
                 t["error"] = ""
                 break
+            failure = None
             if res.status != "ok":
-                t["status"], t["error"] = "failed", f"{step['label']}: {res.status}: {res.reason}"
-                break
-            if isinstance(res.output, dict) and res.output.get("needs_second_confirmation"):
+                failure = f"{res.status}: {res.reason}"
+            elif isinstance(res.output, dict) and res.output.get("needs_second_confirmation"):
                 step["args"] = {**step["args"], "second_confirm": True}      # the next pass asks for a SEPARATE approval
                 t["results"].append({"label": step["label"] + " (first confirmation done)",
                                      "text": "A second, separate confirmation is required for this device class."})
                 continue
-            problem = verify(step.get("expect", []), res.output)
-            if problem:
-                if t["retries"] < MAX_RETRIES and t["retries"] < len(step.get("alt_args", [])):
-                    t["retries"] += 1                      # bounded self-correction with alternative arguments
-                    gov.audit(t["subject"], "task:retry", f"id={t['id']} step={t['i']} {problem[:80]}")
+            else:
+                problem = verify(step.get("expect", []), res.output)
+                if problem:
+                    if t["retries"] < MAX_RETRIES and t["retries"] < len(step.get("alt_args", [])):
+                        t["retries"] += 1                  # bounded self-correction with alternative arguments
+                        gov.audit(t["subject"], "task:retry", f"id={t['id']} step={t['i']} {problem[:80]}")
+                        continue
+                    failure = problem
+            if failure is not None:
+                t["step_status"][sid] = "failed"
+                t["step_log"].append({"id": sid, "tool": step["tool"], "args": step["args"], "status": "failed", "reason": failure})
+                if dag:
+                    t["errors"].append(f"{step['label']}: {failure}")
+                    t["i"] += 1
+                    t["retries"] = 0
+                    await self._say(progress, f"Step {t['i']}/{total} didn't work: {step['label']} ({failure[:80]})")
                     continue
-                t["status"], t["error"] = "failed", f"{step['label']}: {problem}"
+                t["status"], t["error"] = "failed", f"{step['label']}: {failure}"
                 break
             t["results"].append({"label": step["label"], "text": render(step, res.output)})
+            t["outputs"][sid] = self._slim(res.output)
+            t["step_status"][sid] = "ok"
+            t["step_log"].append({"id": sid, "tool": step["tool"], "args": step["args"], "final_args": args,
+                                  "retries": t["retries"], "status": "ok"})
             t["i"] += 1
             t["retries"] = 0
+            await self._say(progress, f"Step {t['i']}/{total} done: {step['label']}")
         else:
-            t["status"] = "done"
+            if dag:
+                ok = sum(1 for v in t["step_status"].values() if v == "ok")
+                t["status"] = "done" if ok == total else ("partial" if ok else "failed")
+                if t["status"] == "failed":
+                    t["error"] = "none of the steps could be completed"
+            else:
+                t["status"] = "done"
+        if t["status"] in ("done", "partial", "failed"):
+            try:
+                from core.workflow_learning import WorkflowLearning
+
+                WorkflowLearning(self.store, self._clock).record_task(t)
+            except Exception:
+                logger.exception("[Tasks] learning from outcome failed")
         self._save(t)
         gov.audit(t["subject"], f"task:{t['status']}", f"id={t['id']}")
         return t
@@ -203,9 +277,12 @@ class TaskRunner:
     def summary(self, t: dict) -> str:
         head = {"done": "Task finished", "failed": "Task failed", "stopped": "Task stopped",
                 "cancelled": "Task cancelled", "awaiting_approval": "Task waiting for your approval",
-                "pending": "Task queued", "running": "Task running"}.get(t["status"], t["status"])
+                "pending": "Task queued", "running": "Task running",
+                "partial": "Task partly finished"}.get(t["status"], t["status"])
         lines = [f"{head} ({t['id']}): {t['goal']}"]
         lines += [f"{i}. {r['label']}\n{r['text']}" for i, r in enumerate(t["results"], 1)]
         if t.get("error"):
             lines.append(f"Reason: {t['error']}")
+        if t.get("errors"):
+            lines.append("What didn't work:\n" + "\n".join(f"• {e}" for e in t["errors"][:5]))
         return "\n\n".join(lines)

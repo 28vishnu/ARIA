@@ -75,3 +75,45 @@ Environment: Linux, Python `3.12.3`; no Telegram token, Gmail, MongoDB, network.
 | Engine inside existing cron tick | Yes | Yes | Yes | Local only | Render sleep/wake + external cron timing UNVERIFIED | `test_engine_jobs_run_inside_the_existing_tick` |
 | Owner-only API / commands | Yes | Yes | Yes | Local only | - | `test_phase6_event_routes_require_owner_auth`, `test_phase6_routes_are_owner_protected`, `test_telegram_event_commands` |
 
+## Phase 7 additions (2026-12-22)
+
+Environment: Linux, Python `3.12.3`; no Telegram token, no network, no LLM, **no knowledge pack installed** (tests use a stand-in `knowledge.lookup`; `math.solve` is real). Before: `852 passed, 1 skipped`. After: `883 passed, 1 skipped, 0 failed`. Focused: `tests/test_phase7_planning_agents.py` = `31 passed`.
+
+Test taxonomy: **unit** = planner/runner/learning functions; **router** = real `LocalRouter` + store, no network; **protocol** = real `main._process_task_impl` / `main._process_callback` with an in-memory replacement for `api.telegram.org`; **live** = real Telegram (NOT RUN).
+
+| Feature | Implemented | Unit | Router | Protocol | Live | Evidence / blocked-by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Goal decomposition (then / ; / numbered / "and" before a verb) | Yes | Yes | Yes | - | No | `test_split_goal_variants`; rule-based, limited to known intents |
+| Dependency planning, validation, bounded result binding | Yes | Yes | - | - | No | `test_plan_goal_dependencies_and_chain_binding`, `test_validate_plan_rules`, `test_resolve_args_binding_is_bounded_and_safe` |
+| Multi-step execution; failed step skips dependents, independents continue | Yes | Yes | - | - | No | `test_failed_step_skips_dependents_but_independent_steps_run`, `test_all_ok_done_and_all_failed_failed` |
+| Outcome validation + bounded retries | Yes (pre-existing, kept) | Yes | - | - | No | `test_bounded_self_correction_then_learned_arguments` |
+| Progress reports, kill switch, loop/step/time guards | Yes | Yes | - | - | No | `test_chain_binding_end_to_end_and_progress_messages`, `test_kill_switch_halts_dag`, `test_failing_progress_callback_never_breaks_the_task` |
+| Specialist agents: allowlists, per-step autonomy subject, handoffs, critic | Yes | Yes | Yes | - | No | `test_prepare_goal_*`, `test_per_step_subject_enforces_each_agents_own_autonomy` |
+| Universal tool orchestration (`use tool <name> with {json}`) | Yes | Yes | - | - | No | Governed by agent allowlist + schema + autonomy + approval; unlisted tools are refused (`test_prepare_goal_refuses_instead_of_guessing`) |
+| Approval for sensitive operations (plan-level, step-level, owner-only, single-use) | Yes (reuses gate) | Yes | Yes | Yes | No | `test_telegram_protocol_plan_buttons_approve_and_result`, `test_telegram_protocol_non_owner_cannot_approve` |
+| Learning from verified outcomes; corrections kept unverified | Yes | Yes | Yes | - | No | `test_repeated_failures_become_a_visible_warning_and_learning_is_idempotent`, `test_corrections_are_unverified_and_scoped_to_chat`, `test_telegram_correction_is_stored_unverified_and_lessons_shows_it` |
+| Natural Telegram conversation: compound requests planned, ordinary questions not hijacked, graceful failures | Yes | - | Yes | Yes | **No** | `test_telegram_ordinary_questions_are_not_hijacked`, `test_telegram_planner_crash_is_reported_gracefully` |
+
+## Phase 8 additions (2026-12-23)
+
+Environment: Linux x86_64, 1 vCPU, Python 3.12.3. Tesseract 5.3.4, espeak-ng 1.51, ffmpeg, dlib-bin 20.0.1, PocketSphinx 5.1.1, openWakeWord 0.4.0 + onnxruntime 1.32. Phase 7 baseline `883 passed, 1 skipped`; Phase 8 full engines `919 passed, 1 skipped, 0 failed` (36 new tests); base requirements only `897 passed, 23 skipped, 0 failed`.
+Legend: **REAL** = real engine on real fixture; **MOCK** = in-memory Telegram Bot API serving real bytes; **NOT VERIFIED** = no hardware/credentials/environment.
+
+| Capability | Execution | Success case shown | Failure case shown | Evidence |
+| --- | --- | --- | --- | --- |
+| Image OCR (clean + noisy), QR, face count, EXIF GPS warning | REAL | invoice total read at 94%; QR decoded; 1 and 2 faces counted, never named | not an image, empty, truncated, 12000x12000 bomb, injection text | `phase8_demo.py images`, `test_ocr_*`, `test_image_failures_are_graceful` |
+| Documents: PDF, DOCX, TXT, scanned PDF | REAL | summaries, amounts/dates, verbatim Q&A | corrupt PDF, binary blob, injection, unknown question -> no invention | `phase8_demo.py documents` |
+| Video frames + OCR + audio STT | REAL | 3 title cards read, approximate transcript | garbage, empty, oversize | `phase8_demo.py video` |
+| Offline STT | REAL | real human speech 23% WER | garbage/empty/too short; weak on compressed synthetic voice (reported) | `phase8_demo.py voice` |
+| TTS (OGG/Opus) | REAL | valid Opus, round-trips | empty text, option injection | same |
+| Wake word "hey jarvis" | REAL (synthetic voices) | detected 4/4 voices | silent on 3 negative clips incl. real speech | same |
+| VAD, barge-in, hands-free session | REAL models, constructed 25 s stream | wake -> command -> reply -> interruption | speech without wake word ignored | same |
+| Face enrol / verify / unknown / lockout / erase / encryption | REAL | held-out photo match d=0.344; stranger d=0.828 | 6 enrolment refusals, multiple/no face, wrong key, lockout | `phase8_demo.py identity` |
+| Persistence across restart | REAL (2 OS processes) | enrolment + vault survive | restricted blocked without fresh step-up | `phase8_demo.py restart`, `test_identity_and_vault_persist_across_process_restart` |
+| Vault tiers, access control, audit | REAL | owner read/write | stranger denied, wrong passphrase, lockout, bad names | `phase8_demo.py vault` |
+| Telegram media routing end-to-end | MOCK transport, REAL entry point + perception | photo+caption answered, PDF follow-up, video, enrol/verify, `/say`, voice-note fallback | corrupt file, 30 MB file, non-owner, unknown doc answer | `phase8_demo.py telegram` |
+| Iris recognition | NOT IMPLEMENTED | - | reported unavailable | - |
+| Liveness / anti-spoofing | NOT IMPLEMENTED | - | documented limitation | KI-023 |
+| Live microphone, camera, screen capture | NOT VERIFIED | - | no hardware here | KI-026 |
+| Live Telegram, aarch64, Windows, Gemini vision | NOT VERIFIED | - | no credentials/environment | KI-027, KI-031 |
+

@@ -1,53 +1,49 @@
-# ARIA Phase 6 — Proactive Intelligence and Event Systems
+# ARIA Phase 8: Multimodal Perception, Voice, Identity and Vaults
 
-**Status: IMPLEMENTED and locally verified. Awaiting owner review. Phase 7 NOT started.**
-Local/mocked verification only (Linux, Python 3.12.3). This is not a deployment verification.
-(The Phase 5 report is preserved at `docs/PHASE_5_COMPLETION_REPORT.md`.)
+**Status: complete for the verified scope; awaiting owner approval. Phase 9 NOT started.**
+Environment: Linux x86_64, 1 vCPU, Python 3.12.3. Earlier reports: `docs/PHASE_5/6/7_COMPLETION_REPORT.md`. File-level changes: `CHANGELOG_PHASE_8.md`.
 
-## 1. Inspection summary (before changing anything)
-| Capability | Already existed | Partial / missing | Action |
-|---|---|---|---|
-| Scheduling / reminders / tick | `core/scheduler.py` (idempotent claims, quiet hours, hourly budget), `core/proactive.py` (briefing + 2 hard-coded triggers), `/internal/cron/tick` | No generic event model | Reused; engine and monitors run inside `jobs_for` |
-| Permissions / approvals / kill switch | `core/governance.py`, `core/approvals.py`, `core/tool_runner.py` | Not used by an event system | Reused unchanged |
-| Alerts / briefings | `integrations/alert_manager.py`, briefing modules | Separate, not event-rule driven | Left intact |
-| Event/trigger engine, rules, prioritization, dedup | `brain/events/*` is an in-process pub/sub only | **Missing** durable engine | New `core/event_engine.py` |
-| File / application / email monitoring | Email + calendar triggers only; `automation_watchers.py` (GitHub/news) | **Missing** authorized monitors | New `core/monitors.py` |
-| Background lifecycle / recovery | `DurableJobQueue` (Mongo, reports unavailable), in-memory scheduler | **Missing** lease recovery, backoff, dead-letter for events | In the engine and monitors |
-| Owner control surface | `/briefing`, `/triggers` | **Missing** rules/monitors/events UX and API | `/events` `/rules` `/monitor`, `api/events.py` |
+## 1. What was demonstrated with REAL engines (commands: `python scripts/phase8_demo.py <section>`; full output in `docs/PHASE_8_DEMO_OUTPUT.txt`)
+| Section | Checks | Highlights |
+|---|---|---|
+| images | 11/11 | OCR invoice total at 94%, noisy rotated JPEG, QR decoded, faces counted never named, injection text redacted; non-image/empty/truncated/pixel-bomb rejected |
+| documents | 9/9 | PDF/DOCX/TXT, scanned PDF via OCR, verbatim Q&A, no invented answer, corrupt/binary/injection handled |
+| video | 4/4 | 3 on-screen texts read from sampled frames, approximate audio transcript; garbage/empty rejected |
+| voice | 16/16 | STT on real human speech (WER 23%), TTS to valid OGG/Opus, wake word 4/4 positive and 0/3 false triggers, hands-free wake -> command -> reply -> barge-in |
+| identity | 23/23 | consent/key/photo-count/no-face/two-face/mixed-identity refusals; held-out photo match d=0.344; stranger d=0.828; lockout; wrong key; erase |
+| vault | 26/26 | tiers, stranger denied, face step-up gate, wrong passphrase lockout, audit without secrets |
+| restart | 4/4 | two separate OS processes: enrolment and vault survive restart |
+| telegram | 24/24 | photo+caption, PDF follow-ups, video, enrol/verify/`/say`/voice-note fallback; corrupt, 30 MB, non-owner refusals |
 
-## 2. Requirements implemented
-Event and trigger engine; scheduled monitoring (tick-driven); authorized email, file and application monitoring; notifications and proactive insights (repeat events, dead events, digest); event prioritization and deduplication; owner-controlled permissions and approval; reliable background lifecycle and recovery. Details: `docs/EVENTS_AND_MONITORS.md`.
+Demonstrations found and fixed real problems along the way: flat images mislabelled "blurry", OCR layout flattened, whole-blob answers instead of the matching line, tracebacks logged for user errors, a video fixture truncated by `-shortest`, and a missing step-up test (`/identity lock` added).
 
-## 3. Existing files modified
-api/webhooks.py (signed webhooks -> events; direct-notify fallback preserved); brain/telegram/local_router.py; core/proactive.py (`jobs_for` appends engine jobs); main.py (router registration; approval callback resumes event actions); tests/characterization/route_snapshot_baseline.json (additive: 14 new owner_protected ops, none removed); tests/characterization/test_auth_characterization.py (+1 test); .env.example; JARVIS_CONTEXT.md; docs/PHASE_STATUS.md; docs/VERIFICATION_MATRIX.md; docs/BACKGROUND_JOBS.md; docs/KNOWN_ISSUES.md; PHASE_COMPLETION_REPORT.md (now Phase 6).
+## 2. Tests (real output)
+- Phase 7 baseline: `883 passed, 1 skipped`.
+- Focused `tests/test_phase8_perception_identity.py`: `36 passed` (full engines).
+- Full suite with all engines: `919 passed, 1 skipped, 0 failed` in the repo; the extracted-ZIP results are in section 7.
+- Base requirements only (no optional engines): `897 passed, 23 skipped, 0 failed`. Skips are engine-dependent tests; the core degrades with "not installed" messages.
 
-## 4. New files
-core/event_engine.py; core/monitors.py; api/events.py; brain/telegram/event_commands.py; tests/test_phase6_events.py; docs/EVENTS_AND_MONITORS.md; docs/PHASE_5_COMPLETION_REPORT.md.
+## 3. Test levels
+**REAL**: all perception, voice, identity and vault execution above. **MOCKED**: only `FakeTelegram`, an in-memory Telegram Bot API serving real bytes, used to drive the real `main.process_telegram_update`. **Not run**: anything needing hardware, credentials or other platforms (section 5).
 
-## 5. Files deleted
-None.
+## 4. Measured resources (1 vCPU)
+OCR 2.8 s / 354 MB; face embedding 0.5-1.5 s / 220 MB; STT 3.9 s per 11 s audio / 141 MB; wake word + VAD 270 MB; 7.5 s video 5.4 s / 442 MB. Heavy jobs run one at a time. About 350 MB disk for engines. Realistic minimum host: 1 GB RAM.
 
-## 6. Preserved
-All Phase 1-5 behavior, `core/scheduler.py`, governance, approvals, tool runner, alert/briefing modules, `brain/events/*`, `DurableJobQueue`, MongoDB `aria_db`, Chroma `aria_memory`, existing SQLite files, `KNOWLEDGE_PACK_URL`, applicationId, existing routes (additions only). Your data files are byte-identical to your upload.
+## 5. NOT VERIFIED / NOT IMPLEMENTED
+- **Iris recognition: not implemented** (needs NIR camera + vetted algorithm). **Liveness detection: none**, so a photo of the owner can pass a face check; mitigated by passphrase-encrypted restricted vault, not solved.
+- Live microphone, camera and screen capture; the live hands-free loop on real audio hardware.
+- A real person saying "hey jarvis" (only synthetic voices tested).
+- Live Telegram (no credentials here).
+- aarch64 (Oracle Ampere) and Windows. `dlib-bin` may need compiling on ARM.
+- Optional Gemini vision; any scene description (ARIA states it cannot).
+- Face accuracy on your own photos, glasses, low light: the test faces are public-domain portraits, not consenting private people.
+- Offline STT is weak; configure a provider STT for real voice use.
 
-## 7. Tests (real output)
-- Phase 5 baseline: `819 passed, 1 skipped`.
-- Focused: `tests/test_phase6_events.py` -> `32 passed`.
-- Full suite, `python -m pytest -q -rs`: `852 passed, 1 skipped, 0 failed`. Skipped: `tests/test_phase4_llm_and_brain.py:197` (live provider keys). No failing tests.
-- Changed Python files compiled with `py_compile`: OK. Route snapshot: additive only.
-- Covered: ingest/sanitise/priority/rate limit, dedupe, rules, quiet hours, hourly budget, kill switch, retries/backoff/dead-letter, lease recovery, prune, tool actions with approval (L1) and autonomy (L2), non-owner approval refusal, single-use approvals, file/app/email monitors (authorization, symlink escape, SSRF, privacy, failure/backoff/disable, lease recovery), tick integration, REST, Telegram commands, signed webhook path.
+## 6. Setup
+`apt-get install -y tesseract-ocr espeak-ng ffmpeg` then `pip install -r requirements-perception.txt`; set `JARVIS_IDENTITY_KEY` (enrolment is refused without it) and `JARVIS_VAULT_KEY`; set `ALLOWED_TELEGRAM_USER_ID`. In Telegram run `/perception`. Details: `docs/PERCEPTION_AND_IDENTITY.md`.
 
-## 8. Behavior change to note
-Signed webhooks (`/webhooks/{name}`) were forwarded straight to the owner. They are now ingested as `webhook.<name>` events with priority `high`, so they still notify immediately, but are de-duplicated, respect quiet hours/budget (deferred, then delivered on the next tick) and show a "treated as data" note for injection-like text. If the engine fails, the old direct notification is used.
+## 7. Delivery verification
+Filled in the reply that accompanies this ZIP (archive integrity, clean extraction, tests run from the extracted copy, SHA-256), because a checksum cannot be embedded in the archive it describes.
 
-## 9. Unverified
-Live Telegram delivery and approval buttons; Gmail; MongoDB under concurrency (KI-018); Render sleep/wake and external cron cadence; real-time file watching (polling only, KI-017); app monitor against real HTTP; real process-kill recovery (simulated via expired leases); Windows.
-
-## 10. New environment variables
-`JARVIS_MONITOR_FILE_ROOTS` (authorized folders for file monitors). Reused: `JARVIS_NOTIFY_PER_HOUR`, `JARVIS_QUIET_HOURS`, `JARVIS_TIMEZONE`, `JARVIS_CRON_SECRET`, `ALLOWED_TELEGRAM_USER_ID`.
-
-## 11. Setup
-1. Set `JARVIS_CRON_SECRET` and the external cron ping (existing). 2. `/events chat` to choose the notification chat. 3. Optionally `JARVIS_MONITOR_FILE_ROOTS`, then `/monitor add file|app|email ...`. 4. Add rules with `/rules add ...`. 5. For autonomous tool rules or email monitors, raise autonomy deliberately: `/autonomy rule:<id> 2`, `/autonomy monitor:<name> 2`.
-
-## 12. Migration / rollback
-Additive: new document-store collections `events`, `event_dedupe`, `trigger_rules`, `monitors` are created on first use; no existing collection or schema changes. Rollback: deploy the Phase 5 ZIP; the new collections can stay or be dropped.
+## 8. Scope decision for you
+`docs/ROADMAP_APPLICATIONS.md` maps the new application ecosystem onto Phases 8-10 with no Phase 11. It raises one scope question for Phase 10 (gateway + Command Center + 16 workspaces + provider layer + self-update + release is a lot); it does not affect Phase 9.
