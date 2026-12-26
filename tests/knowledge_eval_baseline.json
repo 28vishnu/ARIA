@@ -1,0 +1,82 @@
+{
+ "pack_docs": 62,
+ "cases": 196,
+ "per_domain": {
+  "computer_science": [
+   56,
+   57
+  ],
+  "mathematics_statistics": [
+   15,
+   15
+  ],
+  "biology": [
+   4,
+   7
+  ],
+  "physics": [
+   4,
+   8
+  ],
+  "chemistry": [
+   1,
+   10
+  ],
+  "environment_general": [
+   1,
+   4
+  ],
+  "out_of_scope": [
+   41,
+   41
+  ],
+  "astronomy_space": [
+   0,
+   9
+  ],
+  "cybersecurity": [
+   0,
+   14
+  ],
+  "artificial_intelligence": [
+   0,
+   5
+  ],
+  "engineering_technology": [
+   0,
+   2
+  ],
+  "history_civilization": [
+   0,
+   7
+  ],
+  "geography_earth": [
+   0,
+   3
+  ],
+  "economics_finance": [
+   0,
+   5
+  ],
+  "languages_literature": [
+   0,
+   2
+  ],
+  "law_government": [
+   0,
+   3
+  ],
+  "business_management": [
+   0,
+   1
+  ],
+  "education_exam": [
+   0,
+   1
+  ],
+  "philosophy_psychology": [
+   0,
+   2
+  ]
+ }
+}

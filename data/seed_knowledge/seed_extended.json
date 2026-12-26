@@ -1,0 +1,543 @@
+{
+ "schema": 1,
+ "source": {
+  "id": "jarvis_seed",
+  "name": "JARVIS seed pack (original text)",
+  "license": "CC0 1.0",
+  "attribution": "Written for the JARVIS project and released under CC0 1.0 (public domain dedication).",
+  "url": ""
+ },
+ "retrieved": "2026-11-29",
+ "docs": [
+  {
+   "title": "Solar System",
+   "domain": "astronomy_space",
+   "url": "",
+   "chunks": [
+    "The Solar System is the Sun and everything bound to it by gravity, including eight planets, their moons, dwarf planets, asteroids and comets.",
+    "- The eight planets in order from the Sun are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.\n- The four inner planets are rocky; Jupiter and Saturn are gas giants, and Uranus and Neptune are ice giants.\n- The Sun holds more than 99 percent of the system's mass."
+   ]
+  },
+  {
+   "title": "Black hole",
+   "domain": "astronomy_space",
+   "url": "",
+   "chunks": [
+    "A black hole is a region of space where gravity is so strong that nothing, not even light, can escape once it passes the event horizon.",
+    "- Many form when a very massive star collapses at the end of its life.\n- The event horizon is the boundary beyond which escape is impossible.\n- Supermassive black holes sit at the centres of most large galaxies."
+   ]
+  },
+  {
+   "title": "Light-year",
+   "domain": "astronomy_space",
+   "url": "",
+   "chunks": [
+    "A light-year is the distance light travels in one year, about 9.46 trillion kilometres. It is a unit of distance, not of time.",
+    "- The nearest star system beyond the Sun, Alpha Centauri, is a little over 4 light-years away.\n- The Milky Way is roughly 100,000 light-years across."
+   ]
+  },
+  {
+   "title": "Phases of the Moon",
+   "domain": "astronomy_space",
+   "url": "",
+   "chunks": [
+    "The Moon's phases are the changing shapes of its lit side as seen from Earth, caused by its orbit around Earth; the Moon makes no light of its own.",
+    "- A full cycle from new moon to new moon takes about 29.5 days.\n- Phases in order: new, waxing crescent, first quarter, waxing gibbous, full, waning gibbous, last quarter, waning crescent."
+   ]
+  },
+  {
+   "title": "Galaxy",
+   "domain": "astronomy_space",
+   "url": "",
+   "chunks": [
+    "A galaxy is a huge system of stars, gas, dust and dark matter held together by gravity. Our galaxy is the Milky Way.",
+    "- Galaxies contain millions to trillions of stars.\n- Main shapes are spiral, elliptical and irregular."
+   ]
+  },
+  {
+   "title": "Periodic table",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "The periodic table arranges the chemical elements by increasing atomic number so that elements with similar properties line up in columns called groups.",
+    "- Rows are called periods.\n- Dmitri Mendeleev published an early version in 1869 and predicted elements not yet discovered.\n- Metals are on the left and centre; nonmetals are on the right."
+   ]
+  },
+  {
+   "title": "Chemical bond",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "A chemical bond is a lasting attraction that holds atoms together in molecules and compounds.",
+    "- Ionic bonds transfer electrons between atoms, usually a metal and a nonmetal.\n- Covalent bonds share electrons between nonmetal atoms.\n- Metallic bonds share a sea of electrons among metal atoms.",
+    "Example: Table salt (NaCl) is ionic; water (H2O) is covalent."
+   ]
+  },
+  {
+   "title": "pH",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "pH is a scale from 0 to 14 that measures how acidic or basic a water-based solution is. Below 7 is acidic, 7 is neutral and above 7 is basic.",
+    "- Each step on the scale is a tenfold change in hydrogen ion concentration.\n- Pure water is close to pH 7; lemon juice is about 2; bleach is about 13."
+   ]
+  },
+  {
+   "title": "Law of conservation of mass",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "The law of conservation of mass says that in a chemical reaction matter is neither created nor destroyed, so the total mass of the reactants equals the total mass of the products.",
+    "- This is why chemical equations must be balanced.\n- Antoine Lavoisier established it in the 18th century.",
+    "Example: Burning 12 g of carbon with 32 g of oxygen produces 44 g of carbon dioxide."
+   ]
+  },
+  {
+   "title": "Mole (chemistry)",
+   "domain": "chemistry",
+   "url": "",
+   "chunks": [
+    "A mole is the amount of substance that contains exactly 6.02214076 x 10^23 particles, a number called Avogadro's constant.",
+    "- The mass of one mole of a substance in grams equals its atomic or molecular mass.\n- One mole of water has a mass of about 18 grams."
+   ]
+  },
+  {
+   "title": "Cell",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "The cell is the basic structural and functional unit of all living things. Some organisms have just one cell; others have trillions.",
+    "- Prokaryotic cells have no nucleus; eukaryotic cells do.\n- Main parts: cell membrane, cytoplasm, genetic material, and in eukaryotes organelles such as mitochondria."
+   ]
+  },
+  {
+   "title": "Enzyme",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "An enzyme is a protein that speeds up a chemical reaction in living things without being used up.",
+    "- Each enzyme fits specific molecules, called substrates, at its active site.\n- Heat or extreme pH can denature an enzyme and stop it working.",
+    "Example: Amylase in saliva begins breaking starch into sugars."
+   ]
+  },
+  {
+   "title": "Ecosystem",
+   "domain": "biology",
+   "url": "",
+   "chunks": [
+    "An ecosystem is a community of living things interacting with each other and with their non-living surroundings such as water, soil and air.",
+    "- Producers such as plants make food; consumers eat it; decomposers recycle nutrients.\n- Energy flows one way through a food chain, while nutrients are recycled."
+   ]
+  },
+  {
+   "title": "Conservation of energy",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "The law of conservation of energy says energy cannot be created or destroyed, only changed from one form to another.",
+    "- The total energy of an isolated system stays constant.\n- A falling object turns potential energy into kinetic energy."
+   ]
+  },
+  {
+   "title": "Momentum",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "Momentum is the product of an object's mass and velocity, p = m v. It is a vector, so it has a direction.",
+    "- In a closed system with no external forces, total momentum is conserved.\n- A force changes momentum over time: force equals the rate of change of momentum.",
+    "Example: A 2 kg ball moving at 3 m/s has a momentum of 6 kg m/s."
+   ]
+  },
+  {
+   "title": "Laws of thermodynamics",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "The laws of thermodynamics describe heat, work and energy: energy is conserved, entropy of an isolated system never decreases, and absolute zero cannot be reached.",
+    "- First law: energy is conserved.\n- Second law: heat flows spontaneously from hot to cold and total entropy increases.\n- Third law: entropy approaches a constant as temperature approaches absolute zero."
+   ]
+  },
+  {
+   "title": "Sound wave",
+   "domain": "physics",
+   "url": "",
+   "chunks": [
+    "A sound wave is a vibration that travels through a medium such as air as alternating compressions and rarefactions. Sound cannot travel through a vacuum.",
+    "- Pitch depends on frequency; loudness depends on amplitude.\n- Sound travels at about 343 metres per second in air at 20 degrees Celsius."
+   ]
+  },
+  {
+   "title": "Phishing",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "Phishing is a social engineering attack in which a fake message, usually email or text, tricks someone into revealing passwords, payment details or into installing malware.",
+    "- Warning signs: urgent threats, mismatched sender addresses, unexpected attachments and links to look-alike websites.\n- Defences: check the real address, never enter credentials from a link, and use multi-factor authentication."
+   ]
+  },
+  {
+   "title": "Encryption",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "Encryption turns readable data into unreadable ciphertext using an algorithm and a key, so only someone with the right key can read it.",
+    "- Symmetric encryption uses the same key to encrypt and decrypt; AES is the common example.\n- Asymmetric encryption uses a public key to encrypt and a private key to decrypt."
+   ]
+  },
+  {
+   "title": "Public-key cryptography",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "Public-key cryptography uses a pair of keys: a public key that anyone may have and a private key that is kept secret. What one key locks, only the other can unlock.",
+    "- It enables secure key exchange and digital signatures.\n- RSA and elliptic-curve cryptography are common examples."
+   ]
+  },
+  {
+   "title": "Hash function",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "A cryptographic hash function turns any input into a fixed-length fingerprint. The same input always gives the same hash, and it is practically impossible to reverse.",
+    "- Good hashes make collisions, two inputs with one hash, infeasible to find.\n- Passwords should be stored using slow, salted hashes such as bcrypt or Argon2, never in plain text."
+   ]
+  },
+  {
+   "title": "SQL injection",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "SQL injection is an attack where untrusted input is inserted into a database query so that the attacker's text is executed as SQL.",
+    "- The standard defence is parameterized queries, also called prepared statements.\n- Never build queries by joining strings with user input."
+   ]
+  },
+  {
+   "title": "Multi-factor authentication",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "Multi-factor authentication (MFA) requires two or more kinds of proof to log in: something you know, something you have, or something you are.",
+    "- A password plus a code from an authenticator app is a common pair.\n- MFA blocks most attacks that rely on a stolen password."
+   ]
+  },
+  {
+   "title": "Firewall",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "A firewall is a security system that filters network traffic using rules, allowing or blocking connections between a trusted network and an untrusted one.",
+    "- It can be a hardware appliance or software on a computer.\n- Rules usually depend on addresses, ports and protocols."
+   ]
+  },
+  {
+   "title": "Malware",
+   "domain": "cybersecurity",
+   "url": "",
+   "chunks": [
+    "Malware is software designed to damage a system or steal data. Types include viruses, worms, trojans, ransomware and spyware.",
+    "- Ransomware encrypts files and demands payment.\n- Keep software updated and avoid unknown attachments to reduce risk."
+   ]
+  },
+  {
+   "title": "Machine learning",
+   "domain": "artificial_intelligence",
+   "url": "",
+   "chunks": [
+    "Machine learning is a field of AI in which algorithms learn patterns from data and improve at a task without being explicitly programmed with rules.",
+    "- Main kinds: supervised, unsupervised and reinforcement learning.\n- A trained model is tested on data it has not seen to check it generalizes."
+   ]
+  },
+  {
+   "title": "Neural network",
+   "domain": "artificial_intelligence",
+   "url": "",
+   "chunks": [
+    "A neural network is a machine learning model made of layers of connected units called neurons that transform inputs into outputs; the connections carry adjustable weights.",
+    "- Training adjusts the weights to reduce error, usually with backpropagation and gradient descent.\n- Deep learning uses networks with many layers."
+   ]
+  },
+  {
+   "title": "Overfitting",
+   "domain": "artificial_intelligence",
+   "url": "",
+   "chunks": [
+    "Overfitting is when a model learns the training data too closely, including its noise, and performs poorly on new data.",
+    "- Signs: very low training error but high validation error.\n- Remedies: more data, simpler models, regularization, early stopping and cross-validation."
+   ]
+  },
+  {
+   "title": "Gradient descent",
+   "domain": "artificial_intelligence",
+   "url": "",
+   "chunks": [
+    "Gradient descent is an optimization method that repeatedly moves a model's parameters a small step in the direction that reduces the loss most quickly.",
+    "- The learning rate sets the step size.\n- Stochastic gradient descent uses small random batches of data for each step."
+   ]
+  },
+  {
+   "title": "Supervised and unsupervised learning",
+   "domain": "artificial_intelligence",
+   "url": "",
+   "chunks": [
+    "Supervised learning trains on labelled examples to predict labels, while unsupervised learning finds structure in unlabelled data.",
+    "- Supervised examples: classification and regression.\n- Unsupervised examples: clustering and dimensionality reduction."
+   ]
+  },
+  {
+   "title": "Transistor",
+   "domain": "engineering_technology",
+   "url": "",
+   "chunks": [
+    "A transistor is a semiconductor device that acts as an electronic switch or amplifier. Billions of them make up a modern processor.",
+    "- Common types are bipolar junction transistors and MOSFETs.\n- A small signal at one terminal controls a larger current between the other two."
+   ]
+  },
+  {
+   "title": "Capacitor",
+   "domain": "engineering_technology",
+   "url": "",
+   "chunks": [
+    "A capacitor stores electrical energy in an electric field between two conductive plates separated by an insulator.",
+    "- Capacitance is measured in farads.\n- Capacitors smooth voltage, filter signals and time circuits."
+   ]
+  },
+  {
+   "title": "Binary number system",
+   "domain": "computer_science",
+   "url": "",
+   "chunks": [
+    "The binary number system uses only the digits 0 and 1, with each place worth a power of two. Computers use it because electronic switches have two states.",
+    "- A bit is one binary digit; eight bits make a byte.\n- Binary 1011 equals 8 + 2 + 1 = 11 in decimal."
+   ]
+  },
+  {
+   "title": "French Revolution",
+   "domain": "history_civilization",
+   "url": "",
+   "chunks": [
+    "The French Revolution (1789 to 1799) overthrew the monarchy in France and replaced it with a republic, spreading ideas of liberty and equality.",
+    "- It began in 1789 with the storming of the Bastille.\n- King Louis XVI was executed in 1793.\n- It ended with the rise of Napoleon Bonaparte."
+   ]
+  },
+  {
+   "title": "Industrial Revolution",
+   "domain": "history_civilization",
+   "url": "",
+   "chunks": [
+    "The Industrial Revolution was the shift from hand production to machines and factories that began in Britain in the late 1700s and spread worldwide.",
+    "- Key advances: the steam engine, mechanized textile production and iron making.\n- It caused rapid urbanization and large changes in working life."
+   ]
+  },
+  {
+   "title": "World War II",
+   "domain": "history_civilization",
+   "url": "",
+   "chunks": [
+    "World War II (1939 to 1945) was the largest war in history, fought between the Allies and the Axis powers, and it involved most of the world's nations.",
+    "- In Europe it began in 1939 with Germany's invasion of Poland and ended in May 1945.\n- The war ended in Asia in September 1945 after the atomic bombings of Hiroshima and Nagasaki.\n- It led to the founding of the United Nations in 1945."
+   ]
+  },
+  {
+   "title": "Indian independence",
+   "domain": "history_civilization",
+   "url": "",
+   "chunks": [
+    "India gained independence from British rule on 15 August 1947, when the subcontinent was divided into India and Pakistan.",
+    "- The freedom movement included non-violent campaigns led by Mahatma Gandhi.\n- Jawaharlal Nehru became India's first prime minister.\n- India became a republic on 26 January 1950."
+   ]
+  },
+  {
+   "title": "Renaissance",
+   "domain": "history_civilization",
+   "url": "",
+   "chunks": [
+    "The Renaissance was a period of renewed interest in art, science and classical learning that began in Italy in the 14th century and spread across Europe.",
+    "- Famous figures include Leonardo da Vinci, Michelangelo and Galileo.\n- The printing press, developed around 1440, spread ideas quickly."
+   ]
+  },
+  {
+   "title": "Continents",
+   "domain": "geography_earth",
+   "url": "",
+   "chunks": [
+    "The Earth has seven continents by the common convention: Africa, Antarctica, Asia, Australia (Oceania), Europe, North America and South America.",
+    "- Asia is the largest and Australia the smallest.\n- About 71 percent of Earth's surface is covered by water."
+   ]
+  },
+  {
+   "title": "Plate tectonics",
+   "domain": "geography_earth",
+   "url": "",
+   "chunks": [
+    "Plate tectonics is the theory that Earth's outer shell is broken into large plates that slowly move, causing earthquakes, volcanoes and mountain building.",
+    "- Plates meet at convergent, divergent and transform boundaries.\n- Most earthquakes and volcanoes occur along plate boundaries, such as the Pacific Ring of Fire."
+   ]
+  },
+  {
+   "title": "Latitude and longitude",
+   "domain": "geography_earth",
+   "url": "",
+   "chunks": [
+    "Latitude and longitude are angles that locate any point on Earth. Latitude measures north or south of the equator; longitude measures east or west of the prime meridian.",
+    "- The equator is 0 degrees latitude and the poles are 90 degrees north and south.\n- The prime meridian, 0 degrees longitude, passes through Greenwich in London."
+   ]
+  },
+  {
+   "title": "Inflation",
+   "domain": "economics_finance",
+   "url": "",
+   "chunks": [
+    "Inflation is a general rise in prices over time, which reduces what each unit of money can buy.",
+    "- It is often measured by the consumer price index.\n- Central banks commonly raise interest rates to slow high inflation.",
+    "Example: If inflation is 5 percent a year, an item costing 100 now costs about 105 next year."
+   ]
+  },
+  {
+   "title": "Supply and demand",
+   "domain": "economics_finance",
+   "url": "",
+   "chunks": [
+    "Supply and demand is the model in which the price of a good settles where the quantity buyers want equals the quantity sellers offer.",
+    "- If demand rises while supply is fixed, the price goes up.\n- If supply rises while demand is fixed, the price goes down."
+   ]
+  },
+  {
+   "title": "Gross domestic product",
+   "domain": "economics_finance",
+   "url": "",
+   "chunks": [
+    "Gross domestic product (GDP) is the total market value of all final goods and services produced within a country in a period, usually a year or quarter.",
+    "- It is a main measure of the size of an economy.\n- GDP per person is often used to compare living standards."
+   ]
+  },
+  {
+   "title": "Opportunity cost",
+   "domain": "economics_finance",
+   "url": "",
+   "chunks": [
+    "Opportunity cost is the value of the best alternative you give up when you make a choice.",
+    "- It applies to money, time and resources.\n- It is a core idea in economics because resources are scarce.",
+    "Example: Spending an evening studying costs you the movie you could have watched."
+   ]
+  },
+  {
+   "title": "Compound interest",
+   "domain": "economics_finance",
+   "url": "",
+   "chunks": [
+    "Compound interest is interest calculated on both the original amount and the interest already earned, so balances grow faster over time.",
+    "- Formula: A = P (1 + r/n)^(n t).\n- More frequent compounding gives slightly more growth.",
+    "Example: 1,000 at 10 percent compounded yearly grows to 1,210 after two years."
+   ]
+  },
+  {
+   "title": "Shakespeare",
+   "domain": "languages_literature",
+   "url": "",
+   "chunks": [
+    "William Shakespeare (1564 to 1616) was an English playwright and poet, widely regarded as the greatest writer in the English language.",
+    "- He was born in Stratford-upon-Avon.\n- His plays include Hamlet, Macbeth, Othello, Romeo and Juliet and A Midsummer Night's Dream."
+   ]
+  },
+  {
+   "title": "Metaphor",
+   "domain": "languages_literature",
+   "url": "",
+   "chunks": [
+    "A metaphor is a figure of speech that describes one thing as if it were another to suggest a likeness, without using 'like' or 'as'.",
+    "- A simile makes the comparison with 'like' or 'as'.\n- Metaphors help express abstract ideas through familiar images.",
+    "Example: Time is a thief."
+   ]
+  },
+  {
+   "title": "Democracy",
+   "domain": "law_government",
+   "url": "",
+   "chunks": [
+    "Democracy is a system of government in which power rests with the people, who rule directly or elect representatives.",
+    "- Core features: free and fair elections, equal rights, rule of law and protection of minorities.\n- The word comes from Greek demos, people, and kratos, power."
+   ]
+  },
+  {
+   "title": "Separation of powers",
+   "domain": "law_government",
+   "url": "",
+   "chunks": [
+    "Separation of powers divides government into legislative, executive and judicial branches so that no single body holds all authority.",
+    "- The legislature makes laws, the executive carries them out and the judiciary interprets them.\n- Checks and balances let each branch limit the others."
+   ]
+  },
+  {
+   "title": "Constitution",
+   "domain": "law_government",
+   "url": "",
+   "chunks": [
+    "A constitution is the set of fundamental rules that establishes a state's institutions, divides power and protects the rights of citizens.",
+    "- It can be written in one document or spread across laws and conventions.\n- India's constitution came into force on 26 January 1950."
+   ]
+  },
+  {
+   "title": "Greenhouse effect",
+   "domain": "environment_general",
+   "url": "",
+   "chunks": [
+    "The greenhouse effect is the warming of Earth's surface because gases such as carbon dioxide, methane and water vapour trap heat in the atmosphere.",
+    "- It is natural and keeps Earth habitable.\n- Burning fossil fuels raises carbon dioxide and strengthens the effect, driving global warming."
+   ]
+  },
+  {
+   "title": "Weather and climate",
+   "domain": "environment_general",
+   "url": "",
+   "chunks": [
+    "Weather is the state of the atmosphere at a particular place and time; climate is the average pattern of weather in a region over decades.",
+    "- Weather can change within hours.\n- Climate is typically described over at least 30 years."
+   ]
+  },
+  {
+   "title": "Renewable energy",
+   "domain": "environment_general",
+   "url": "",
+   "chunks": [
+    "Renewable energy comes from sources that are naturally replenished, such as sunlight, wind, flowing water and geothermal heat.",
+    "- Solar and wind produce electricity with almost no operating emissions.\n- Storage and grid management are needed because sun and wind vary."
+   ]
+  },
+  {
+   "title": "SWOT analysis",
+   "domain": "business_management",
+   "url": "",
+   "chunks": [
+    "SWOT analysis is a planning method that lists an organization's Strengths and Weaknesses (internal) and Opportunities and Threats (external).",
+    "- Strengths and weaknesses come from inside the organization; opportunities and threats come from the environment.\n- It helps set strategy by matching strengths to opportunities."
+   ]
+  },
+  {
+   "title": "Spaced repetition",
+   "domain": "education_exam",
+   "url": "",
+   "chunks": [
+    "Spaced repetition is a study technique that reviews material at increasing intervals, just before it would be forgotten, to build long-term memory.",
+    "- It relies on the spacing effect and on active recall.\n- Flashcard apps often schedule reviews automatically."
+   ]
+  },
+  {
+   "title": "Maslow's hierarchy of needs",
+   "domain": "philosophy_psychology",
+   "url": "",
+   "chunks": [
+    "Maslow's hierarchy of needs is a psychology model that arranges human needs in levels from basic survival to self-fulfilment.",
+    "- Levels: physiological, safety, belonging, esteem and self-actualization.\n- It is an influential but simplified model, and its strict ordering is debated."
+   ]
+  },
+  {
+   "title": "Cognitive bias",
+   "domain": "philosophy_psychology",
+   "url": "",
+   "chunks": [
+    "A cognitive bias is a systematic pattern of deviation from rational judgement, in which people interpret information in a skewed way.",
+    "- Examples: confirmation bias, anchoring and the availability heuristic.\n- Awareness and seeking opposing evidence can reduce their effect."
+   ]
+  }
+ ]
+}

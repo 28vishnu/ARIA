@@ -1,0 +1,24 @@
+{
+ "language": "c",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "hello",
+   "title": "Hello world",
+   "tags": "hello world main printf",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, world!\\n\");\n    return 0;\n}\n"
+  },
+  {
+   "id": "read-file",
+   "title": "Read a file safely",
+   "tags": "read file fgets fopen lines",
+   "code": "#include <stdio.h>\n\nint main(void) {\n    FILE *f = fopen(\"notes.txt\", \"r\");\n    if (!f) { perror(\"fopen\"); return 1; }\n    char line[256];\n    while (fgets(line, sizeof line, f)) fputs(line, stdout);\n    fclose(f);\n    return 0;\n}\n"
+  },
+  {
+   "id": "linked-list",
+   "title": "Linked list node",
+   "tags": "linked list struct malloc node",
+   "code": "#include <stdlib.h>\n\nstruct Node { int value; struct Node *next; };\n\nstruct Node *push(struct Node *head, int value) {\n    struct Node *n = malloc(sizeof *n);\n    if (!n) return head;\n    n->value = value;\n    n->next = head;\n    return n;\n}\n"
+  }
+ ]
+}

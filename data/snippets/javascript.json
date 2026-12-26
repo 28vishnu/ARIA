@@ -1,0 +1,30 @@
+{
+ "language": "javascript",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "fetch",
+   "title": "Fetch JSON",
+   "tags": "fetch http get json async await",
+   "code": "const res = await fetch(\"https://example.com/api\");\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconsole.log(await res.json());\n"
+  },
+  {
+   "id": "read-file",
+   "title": "Read a file (Node)",
+   "tags": "read file node fs",
+   "code": "import { readFile } from \"node:fs/promises\";\n\nconst text = await readFile(\"notes.txt\", \"utf8\");\nconsole.log(text.split(\"\\n\").length, \"lines\");\n"
+  },
+  {
+   "id": "express",
+   "title": "Express hello server",
+   "tags": "express server http web api",
+   "code": "import express from \"express\";\n\nconst app = express();\napp.get(\"/hello/:name\", (req, res) => res.json({ message: `Hello, ${req.params.name}` }));\napp.listen(3000);\n"
+  },
+  {
+   "id": "promise-all",
+   "title": "Run promises in parallel",
+   "tags": "promise all parallel async",
+   "code": "const results = await Promise.all([fetch(\"/a\"), fetch(\"/b\")].map(async (p) => (await p).status));\nconsole.log(results);\n"
+  }
+ ]
+}

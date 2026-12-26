@@ -1,0 +1,30 @@
+{
+ "language": "sql",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "join",
+   "title": "Inner join",
+   "tags": "join inner tables select",
+   "code": "SELECT o.id, c.name, o.total\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nWHERE o.total > 100;\n"
+  },
+  {
+   "id": "group-by",
+   "title": "Group by with count",
+   "tags": "group by count aggregate having",
+   "code": "SELECT department, COUNT(*) AS people\nFROM employees\nGROUP BY department\nHAVING COUNT(*) > 3;\n"
+  },
+  {
+   "id": "create-table",
+   "title": "Create a table",
+   "tags": "create table primary key foreign key",
+   "code": "CREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  customer_id INTEGER NOT NULL REFERENCES customers(id),\n  total NUMERIC(10, 2) NOT NULL\n);\n"
+  },
+  {
+   "id": "window",
+   "title": "Window function (rank)",
+   "tags": "window function rank over partition",
+   "code": "SELECT name, department, salary,\n       RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk\nFROM employees;\n"
+  }
+ ]
+}

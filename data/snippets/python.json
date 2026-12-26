@@ -1,0 +1,72 @@
+{
+ "language": "python",
+ "license": "CC0 1.0 (original examples)",
+ "snippets": [
+  {
+   "id": "read-file",
+   "title": "Read a text file",
+   "tags": "file read open with",
+   "code": "from pathlib import Path\n\ntext = Path(\"notes.txt\").read_text(encoding=\"utf-8\")\nprint(len(text.splitlines()), \"lines\")\n"
+  },
+  {
+   "id": "http-get",
+   "title": "HTTP GET with timeout",
+   "tags": "http get request fetch json url",
+   "code": "import httpx\n\nresp = httpx.get(\"https://example.com/api\", timeout=10.0)\nresp.raise_for_status()\nprint(resp.json())\n"
+  },
+  {
+   "id": "argparse-cli",
+   "title": "Command line tool with argparse",
+   "tags": "cli argparse command line arguments",
+   "code": "import argparse\n\n\ndef main() -> None:\n    parser = argparse.ArgumentParser(description=\"Example tool\")\n    parser.add_argument(\"name\")\n    parser.add_argument(\"--times\", type=int, default=1)\n    args = parser.parse_args()\n    for _ in range(args.times):\n        print(f\"Hello, {args.name}!\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  {
+   "id": "dataclass",
+   "title": "Dataclass",
+   "tags": "dataclass class data record",
+   "code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Point:\n    x: float\n    y: float\n\n    def distance_to(self, other: \"Point\") -> float:\n        return ((self.x - other.x) ** 2 + (self.y - other.y) ** 2) ** 0.5\n"
+  },
+  {
+   "id": "sqlite",
+   "title": "SQLite query with parameters",
+   "tags": "sqlite database sql query parameters",
+   "code": "import sqlite3\n\nconn = sqlite3.connect(\"app.db\")\nconn.execute(\"CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT)\")\nconn.execute(\"INSERT INTO users (name) VALUES (?)\", (\"Asha\",))\nconn.commit()\nfor row in conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (\"Asha\",)):\n    print(row)\n"
+  },
+  {
+   "id": "async-fetch",
+   "title": "Fetch several URLs concurrently",
+   "tags": "async await concurrent asyncio fetch gather",
+   "code": "import asyncio\n\nimport httpx\n\n\nasync def fetch(client: httpx.AsyncClient, url: str) -> int:\n    resp = await client.get(url, timeout=10.0)\n    return resp.status_code\n\n\nasync def main() -> None:\n    urls = [\"https://example.com\", \"https://example.org\"]\n    async with httpx.AsyncClient() as client:\n        print(await asyncio.gather(*(fetch(client, u) for u in urls)))\n\n\nasyncio.run(main())\n"
+  },
+  {
+   "id": "decorator",
+   "title": "Timing decorator",
+   "tags": "decorator timing wrapper functools",
+   "code": "import functools\nimport time\n\n\ndef timed(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        start = time.perf_counter()\n        try:\n            return func(*args, **kwargs)\n        finally:\n            print(f\"{func.__name__} took {time.perf_counter() - start:.4f}s\")\n    return wrapper\n"
+  },
+  {
+   "id": "pytest",
+   "title": "A pytest test",
+   "tags": "pytest test unit testing assert",
+   "code": "import pytest\n\n\ndef add(a, b):\n    return a + b\n\n\n@pytest.mark.parametrize(\"a,b,expected\", [(1, 2, 3), (0, 0, 0), (-1, 1, 0)])\ndef test_add(a, b, expected):\n    assert add(a, b) == expected\n"
+  },
+  {
+   "id": "sort-list",
+   "title": "Sort a list of dicts",
+   "tags": "sort list dict sorted key lambda",
+   "code": "people = [{\"name\": \"Asha\", \"age\": 31}, {\"name\": \"Ravi\", \"age\": 25}]\nby_age = sorted(people, key=lambda p: p[\"age\"])\nprint(by_age)\n"
+  },
+  {
+   "id": "binary-search",
+   "title": "Binary search",
+   "tags": "binary search algorithm sorted",
+   "code": "def binary_search(items, target):\n    lo, hi = 0, len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n"
+  },
+  {
+   "id": "fastapi",
+   "title": "FastAPI hello endpoint",
+   "tags": "fastapi api server endpoint web rest",
+   "code": "from fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/hello/{name}\")\nasync def hello(name: str):\n    return {\"message\": f\"Hello, {name}\"}\n"
+  }
+ ]
+}

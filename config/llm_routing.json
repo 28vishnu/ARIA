@@ -1,0 +1,112 @@
+{
+  "version": "2026-12-19",
+  "default_class": "chat",
+  "providers": {
+    "mistral": {
+      "type": "openai_compatible",
+      "base_url": "https://api.mistral.ai/v1",
+      "default_model": "mistral-small-latest",
+      "local": false,
+      "cost_per_1k_tokens_usd": 0.0002
+    },
+    "groq": {
+      "type": "openai_compatible",
+      "base_url": "https://api.groq.com/openai/v1",
+      "default_model": "openai/gpt-oss-20b",
+      "local": false,
+      "cost_per_1k_tokens_usd": 0.0001
+    },
+    "gemini": {
+      "type": "gemini",
+      "base_url": "https://generativelanguage.googleapis.com",
+      "default_model": "gemini-3.8-flash",
+      "local": false,
+      "cost_per_1k_tokens_usd": 0.00015
+    },
+    "openrouter": {
+      "type": "openai_compatible",
+      "base_url": "https://openrouter.ai/api/v1",
+      "default_model": "openrouter/free",
+      "local": false,
+      "cost_per_1k_tokens_usd": 0.0
+    },
+    "nvidia": {
+      "type": "openai_compatible",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "default_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "local": false,
+      "cost_per_1k_tokens_usd": 0.0
+    },
+    "ollama": {
+      "type": "ollama",
+      "base_url": "http://127.0.0.1:11434",
+      "default_model": "qwen2.5-coder:7b",
+      "local": true,
+      "cost_per_1k_tokens_usd": 0.0
+    },
+    "openai_compatible_local": {
+      "type": "openai_compatible",
+      "base_url": "http://127.0.0.1:1234/v1",
+      "default_model": "local-model",
+      "local": true,
+      "cost_per_1k_tokens_usd": 0.0
+    }
+  },
+  "classes": {
+    "cheap": [
+      {"provider": "groq", "model": "openai/gpt-oss-20b"},
+      {"provider": "gemini", "model": "gemini-3.5-flash-lite"},
+      {"provider": "mistral", "model": "ministral-3-3b"},
+      {"provider": "openrouter", "model": "openrouter/free"},
+      {"provider": "nvidia", "model": "nvidia/nemotron-3.5-lightning-30b-a3b"},
+      {"provider": "ollama", "model": "qwen2.5-coder:7b"},
+      {"provider": "openai_compatible_local", "model": "local-model"}
+    ],
+    "chat": [
+      {"provider": "mistral", "model": "mistral-small-latest"},
+      {"provider": "groq", "model": "openai/gpt-oss-20b"},
+      {"provider": "gemini", "model": "gemini-3.8-flash"},
+      {"provider": "openrouter", "model": "openrouter/free"},
+      {"provider": "nvidia", "model": "nvidia/nemotron-3.5-lightning-30b-a3b"},
+      {"provider": "ollama", "model": "qwen2.5-coder:7b"},
+      {"provider": "openai_compatible_local", "model": "local-model"}
+    ],
+    "reasoning": [
+      {"provider": "groq", "model": "openai/gpt-oss-120b"},
+      {"provider": "gemini", "model": "gemini-4-carbon"},
+      {"provider": "mistral", "model": "mistral-large-2512"},
+      {"provider": "nvidia", "model": "nvidia/nemotron-3-ultra-550b-a55b"},
+      {"provider": "openrouter", "model": "deepseek/deepseek-v4.1-flash"},
+      {"provider": "ollama", "model": "qwen2.5-coder:7b"}
+    ],
+    "code": [
+      {"provider": "mistral", "model": "codestral-2508"},
+      {"provider": "groq", "model": "openai/gpt-oss-120b"},
+      {"provider": "gemini", "model": "gemini-3.8-flash"},
+      {"provider": "openrouter", "model": "deepseek/deepseek-v4.1-flash"},
+      {"provider": "nvidia", "model": "deepseek-ai/deepseek-v4.1-flash"},
+      {"provider": "ollama", "model": "qwen2.5-coder:7b"},
+      {"provider": "openai_compatible_local", "model": "local-model"}
+    ],
+    "vision": [
+      {"provider": "gemini", "model": "gemini-4-argon"},
+      {"provider": "nvidia", "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"},
+      {"provider": "groq", "model": "qwen/qwen3.8-27b"},
+      {"provider": "openrouter", "model": "openrouter/auto"}
+    ],
+    "research": [
+      {"provider": "gemini", "model": "gemini-3.8-flash"},
+      {"provider": "mistral", "model": "mistral-large-2512"},
+      {"provider": "groq", "model": "openai/gpt-oss-120b"},
+      {"provider": "openrouter", "model": "deepseek/deepseek-v4.1-flash"},
+      {"provider": "nvidia", "model": "nvidia/nemotron-3-ultra-550b-a55b"}
+    ],
+    "summarize": [
+      {"provider": "groq", "model": "openai/gpt-oss-20b"},
+      {"provider": "gemini", "model": "gemini-3.5-flash-lite"},
+      {"provider": "mistral", "model": "mistral-small-latest"},
+      {"provider": "openrouter", "model": "openrouter/free"},
+      {"provider": "ollama", "model": "qwen2.5-coder:7b"}
+    ]
+  }
+}
